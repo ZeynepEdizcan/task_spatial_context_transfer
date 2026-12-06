@@ -15,8 +15,9 @@ references:
     - 10.48550/arXiv.2606.08493
 
 links:
-  repository: https://github.com/psl-schaefer/SCOPE
-  documentation: https://openproblems.bio/documentation/
+  # TODO(scope-public): switch to https://github.com/psl-schaefer/SCOPE once public
+  repository: https://github.com/numpy/numpy
+  documentation: https://numpy.org/doc/stable/
 
 info:
   preferred_normalization: log_cp10k

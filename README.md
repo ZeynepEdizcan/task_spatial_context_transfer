@@ -47,14 +47,32 @@ uv run scripts/run_poc_local.py
 
 ### 2. Full Viash + Docker + Nextflow Workflow
 
+On **Apple Silicon Macs** (OrbStack / Docker Desktop), export `DOCKER_DEFAULT_PLATFORM=linux/amd64` when running `viash` directly (the helper scripts under `scripts/run_benchmark/` set this automatically):
+
 ```bash
 # Build all Viash executables and Nextflow modules
 viash ns build --parallel
 
-# Build Docker images and run component unit tests (requires Docker / OrbStack running)
-viash ns build --parallel --setup cachedbuild
-viash ns test --parallel
+# Build Docker images and run component unit tests
+DOCKER_DEFAULT_PLATFORM=linux/amd64 viash ns build --parallel --setup cachedbuild
+DOCKER_DEFAULT_PLATFORM=linux/amd64 viash ns test --parallel
 
-# Run Nextflow benchmark locally on test resources
+# Run Nextflow benchmark locally on test resources (sets NXF_SYNTAX_PARSER=v1 for Nextflow >=26 and defaults to CPU methods when no NVIDIA GPU is detected)
 scripts/run_benchmark/run_test_local.sh
+```
+
+On **NixOS GPU workstations (Beauty / Beast)** without root `docker` group membership, `~/.bashrc` automatically exposes rootless `podman.socket` via `DOCKER_HOST` for `viash`, and Nextflow runs GPU containers natively via `-profile podman` + NVIDIA CDI:
+
+```bash
+nextflow run . \
+  -main-script target/nextflow/workflows/run_benchmark/main.nf \
+  -profile podman \
+  -c common/nextflow_helpers/labels_ci.config \
+  -c scripts/run_benchmark/workstation_podman_gpu.config \
+  --id whole_brain_atlas_test__astrocyte__Thalamus__Isocortex \
+  --input_train resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex/train.anndata.zarr \
+  --input_test resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex/test.anndata.zarr \
+  --input_solution resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex/solution.anndata.zarr \
+  --output_state state.yaml \
+  --publish_dir temp/results/workstation_test
 ```

@@ -5,12 +5,27 @@ cd "$REPO_ROOT"
 
 set -e
 
+# Viash 0.9.7 generates Nextflow v1 config syntax; Nextflow >=26 defaults to v2 unless set.
+export NXF_SYNTAX_PARSER=v1
+
+# OpenProblems base images are published for linux/amd64; OrbStack on Apple Silicon
+# translates them transparently when DOCKER_DEFAULT_PLATFORM=linux/amd64 is set.
+if [ "$(uname -m)" = "arm64" ]; then
+  export DOCKER_DEFAULT_PLATFORM=linux/amd64
+fi
+
 echo "Running Spatial Context Transfer benchmark on test data"
-echo "  Make sure to run 'scripts/project/build_all_docker_containers.sh' first!"
+echo "  Make sure to run 'DOCKER_DEFAULT_PLATFORM=linux/amd64 viash ns build --parallel --setup cachedbuild' first!"
 
 TEST_QUERY_DIR="resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex"
 RUN_ID="testrun_$(date +%Y-%m-%d_%H-%M-%S)"
 publish_dir="temp/results/${RUN_ID}"
+
+# Default to CPU methods when no NVIDIA GPU is available locally; pass "$@" to override.
+EXTRA_ARGS=()
+if ! command -v nvidia-smi >/dev/null 2>&1; then
+  EXTRA_ARGS+=(--methods_exclude "cellina;steamboat;spatialprop")
+fi
 
 nextflow run . \
   -main-script target/nextflow/workflows/run_benchmark/main.nf \
@@ -23,4 +38,6 @@ nextflow run . \
   --input_test "${TEST_QUERY_DIR}/test.anndata.zarr" \
   --input_solution "${TEST_QUERY_DIR}/solution.anndata.zarr" \
   --output_state state.yaml \
-  --publish_dir "$publish_dir"
+  --publish_dir "$publish_dir" \
+  "${EXTRA_ARGS[@]}" \
+  "$@"

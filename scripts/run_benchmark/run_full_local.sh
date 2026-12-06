@@ -5,8 +5,15 @@ set -e
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
+# Viash 0.9.7 generates Nextflow v1 config syntax; Nextflow >=26 defaults to v2 unless set.
+export NXF_SYNTAX_PARSER=v1
+
+if [ "$(uname -m)" = "arm64" ]; then
+  export DOCKER_DEFAULT_PLATFORM=linux/amd64
+fi
+
 echo "Running full spatial context transfer benchmark locally"
-echo "  Make sure to run 'viash ns build --parallel --setup cb' first!"
+echo "  Make sure to run 'viash ns build --parallel --setup cachedbuild' first!"
 
 RUN_ID="run_$(date +%Y-%m-%d_%H-%M-%S)"
 publish_dir="resources/results/${RUN_ID}"
@@ -24,4 +31,5 @@ nextflow run . \
   -resume \
   -entry auto \
   -c common/nextflow_helpers/labels_ci.config \
-  -params-file /tmp/params.yaml
+  -params-file /tmp/params.yaml \
+  "$@"

@@ -266,9 +266,9 @@ workflow run_wf {
    * GATHER METADATA *
    *******************/
   meta_ch = dataset_ch
-    // only keep one of the normalization methods
+    // only keep one normalization entry per dataset
     | filter{ id, state ->
-      state.dataset_uns.normalization_id == "log_cp10k"
+      state.dataset_uns.normalization_id in ["log_median", "log_cp10k"]
     }
     | joinStates { ids, states ->
       // gather the dataset metadata, without the normalization id
@@ -291,7 +291,7 @@ workflow run_wf {
       def new_state = [
         dataset_uns: dataset_uns,
         task_info: task_info,
-        _meta: states[0]._meta
+        _meta: (states[0]._meta ?: [:])
       ]
 
       ["output", new_state]
@@ -351,7 +351,7 @@ workflow run_wf {
         results_dir.resolve(filename).write(toYamlBlob(data))
       }
 
-      [ids[0], [output_results: results_dir, _meta: merged._meta]]
+      [ids[0], [output_results: results_dir, _meta: (merged._meta ?: [:])]]
     }
 
   /*****************

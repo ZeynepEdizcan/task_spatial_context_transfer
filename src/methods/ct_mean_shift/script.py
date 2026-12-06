@@ -18,7 +18,8 @@ meta = {
 }
 ## VIASH END
 
-for candidate in (meta.get("resources_dir"), str(Path(__file__).resolve().parents[2] / "shared")):
+_here = Path(__file__).resolve()
+for candidate in (meta.get("resources_dir"), str(_here.parents[2] / "shared") if len(_here.parents) > 2 else None):
     if candidate and candidate not in sys.path:
         sys.path.insert(0, candidate)
 

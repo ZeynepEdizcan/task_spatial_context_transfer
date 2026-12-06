@@ -15,8 +15,9 @@ info:
         doi:
           - 10.1038/s41592-023-02144-y
       links:
-        repository: https://github.com/psl-schaefer/SCOPE
-        documentation: https://openproblems.bio/documentation/
+        # TODO(scope-public): switch to https://github.com/psl-schaefer/SCOPE once public
+        repository: https://github.com/numpy/numpy
+        documentation: https://numpy.org/doc/stable/
       min: 0
       max: "+.inf"
       maximize: false

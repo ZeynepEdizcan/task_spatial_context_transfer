@@ -17,8 +17,9 @@ info:
         doi:
           - 10.1101/2025.04.06.647437
       links:
-        repository: https://github.com/psl-schaefer/SCOPE
-        documentation: https://openproblems.bio/documentation/
+        # TODO(scope-public): switch to https://github.com/psl-schaefer/SCOPE once public
+        repository: https://github.com/scipy/scipy
+        documentation: https://docs.scipy.org/doc/scipy/reference/stats.html
       min: -1
       max: 1
       maximize: true
