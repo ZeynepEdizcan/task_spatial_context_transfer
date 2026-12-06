@@ -9,14 +9,22 @@ workflow auto {
 
 // construct list of methods and control methods
 methods = [
-  true_labels,
-  random_labels,
-  logistic_regression
+  technical_duplicate,
+  no_change,
+  mean_shift,
+  ct_mean_shift,
+  ridge_expression,
+  ridge_composition,
+  cellina,
+  steamboat,
+  spatialprop
 ]
 
 // construct list of metrics
 metrics = [
-  accuracy
+  energy_distance,
+  mse,
+  pearson_delta
 ]
 
 // the file names of the outputs that can be stored with --store_steps
@@ -31,9 +39,8 @@ store_filenames = [
 method_filter = { id, state, comp ->
   def norm = state.dataset_uns.normalization_id
   def pref = comp.config.info.preferred_normalization
-  // if the preferred normalisation is none at all,
-  // we can pass whichever dataset we want
-  def norm_check = (norm == "log_cp10k" && pref == "counts") || norm == pref
+  // Every Task 1 dataset store carries both `layers['counts']` and `layers['normalized']` (phi).
+  def norm_check = (norm == "log_median") || (norm == "log_cp10k" && pref == "counts") || norm == pref
   def paramset_check = methodMatchesParamset(state, comp.config.name)
   def method_check = checkMethodAllowed(
     comp.config.name,

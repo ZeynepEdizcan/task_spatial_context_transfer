@@ -1,28 +1,19 @@
 #!/bin/bash
 
-# get the root of the directory
+set -e
+
 REPO_ROOT=$(git rev-parse --show-toplevel)
-
-# ensure that the command below is run from the root of the repository
 cd "$REPO_ROOT"
-
-# remove this when you have implemented the script
-echo "TODO: once the 'process_datasets' workflow is implemented, update this script to use it."
-echo "  Step 1: replace 'task_template' with the name of the task in the following command."
-echo "  Step 2: replace the rename keys parameters to fit your process_dataset inputs"
-echo "  Step 3: replace the settings parameter to fit your process_dataset outputs"
-echo "  Step 4: remove this message"
-exit 1
 
 cat > /tmp/params.yaml << 'HERE'
 input_states: s3://openproblems-data/resources/datasets/**/state.yaml
 rename_keys: 'input:output_dataset'
 output_state: '$id/state.yaml'
 settings: '{"output_train": "$id/train.anndata.zarr", "output_test": "$id/test.anndata.zarr", "output_solution": "$id/solution.anndata.zarr"}'
-publish_dir: s3://openproblems-data/resources/task_template/datasets/
+publish_dir: s3://openproblems-data/resources/task_spatial_context_transfer/datasets/
 HERE
 
-tw launch https://github.com/openproblems-bio/task_template.git \
+tw launch https://github.com/openproblems-bio/task_spatial_context_transfer.git \
   --revision build/main \
   --pull-latest \
   --main-script target/nextflow/workflows/process_datasets/main.nf \
@@ -31,4 +22,4 @@ tw launch https://github.com/openproblems-bio/task_template.git \
   --params-file /tmp/params.yaml \
   --entry-name auto \
   --config common/nextflow_helpers/labels_tw.config \
-  --labels task_template,process_datasets
+  --labels task_spatial_context_transfer,process_datasets

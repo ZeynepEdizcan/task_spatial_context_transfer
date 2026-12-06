@@ -1,21 +1,14 @@
 #!/bin/bash
 
-# get the root of the directory
 REPO_ROOT=$(git rev-parse --show-toplevel)
-
-# ensure that the command below is run from the root of the repository
 cd "$REPO_ROOT"
-
-# NOTE: this script works as-is on the template's test resources.
-# When adapting the template to a new task, replace 'task_template' in the
-# paths below and update the arguments to match your run_benchmark workflow.
 
 set -e
 
-echo "Running benchmark on test data"
-echo "  Make sure to run 'scripts/project/build_all_docker_containers.sh'!"
+echo "Running Spatial Context Transfer benchmark on test data"
+echo "  Make sure to run 'scripts/project/build_all_docker_containers.sh' first!"
 
-# generate a unique id
+TEST_QUERY_DIR="resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex"
 RUN_ID="testrun_$(date +%Y-%m-%d_%H-%M-%S)"
 publish_dir="temp/results/${RUN_ID}"
 
@@ -25,9 +18,9 @@ nextflow run . \
   -resume \
   -with-trace "$publish_dir/trace.txt" \
   -c common/nextflow_helpers/labels_ci.config \
-  --id cxg_mouse_pancreas_atlas \
-  --input_train resources_test/task_template/cxg_mouse_pancreas_atlas/train.anndata.zarr \
-  --input_test resources_test/task_template/cxg_mouse_pancreas_atlas/test.anndata.zarr \
-  --input_solution resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr \
+  --id whole_brain_atlas_test__astrocyte__Thalamus__Isocortex \
+  --input_train "${TEST_QUERY_DIR}/train.anndata.zarr" \
+  --input_test "${TEST_QUERY_DIR}/test.anndata.zarr" \
+  --input_solution "${TEST_QUERY_DIR}/solution.anndata.zarr" \
   --output_state state.yaml \
   --publish_dir "$publish_dir"
