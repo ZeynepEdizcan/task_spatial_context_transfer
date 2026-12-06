@@ -8,7 +8,7 @@ set -uo pipefail
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
-export PATH="$HOME/.local/state/nix/profiles/profile/bin:$HOME/.local/bin:/run/wrappers/bin:/run/current-system/sw/bin:$PATH"
+export PATH="$HOME/.pixi/bin:$HOME/.local/bin:/run/wrappers/bin:/run/current-system/sw/bin:$PATH"
 export LD_LIBRARY_PATH="/run/opengl-driver/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export ANNDATA_AUTO_SHARD_ZARR_V3=1
 export NXF_SYNTAX_PARSER=v1
@@ -40,7 +40,7 @@ log() {
 
 sync_summary() {
   cp -f "$MAIN_LOG" "$SDS_OUT/overnight.log" 2>/dev/null || true
-  uv run python "$REPO_ROOT/scripts/summarize_overnight.py" --out-root "$SDS_OUT" 2>/dev/null || true
+  uv run --project "$LOCAL_REPO" python "$LOCAL_REPO/scripts/summarize_overnight.py" --out-root "$SDS_OUT" 2>/dev/null || true
 }
 
 record_stage() {
@@ -55,6 +55,11 @@ mkdir -p "$LOCAL_REPO"
 tar -C "$REPO_ROOT" --exclude='.git' --exclude='target' --exclude='work' --exclude='temp' --exclude='resources*' --exclude='.venv' -cf - . | tar -C "$LOCAL_REPO" -xf -
 cp -r "$REPO_ROOT/.git" "$LOCAL_REPO/.git"
 cd "$LOCAL_REPO"
+
+# Materialize .venv on fast node-local NVMe so uv/lamindb cold imports take <1s instead of ~60s over SSHFS
+export UV_PROJECT_ENVIRONMENT="$LOCAL_ROOT/.venv"
+export UV_CACHE_DIR="/tmp/pschaefer-uv-cache"
+uv sync --frozen --project "$LOCAL_REPO" >/dev/null 2>&1
 
 GIT_COMMIT=$(git rev-parse HEAD)
 HOST_NAME=$(hostname)
@@ -80,7 +85,7 @@ podman run --rm --device "nvidia.com/gpu=${OP_GPU_DEVICE}" ubuntu:24.04 nvidia-s
 
 fetch_lamin_dataset() {
   local uid="$1" dest="$2"
-  REPO_ROOT_REF="$REPO_ROOT" LAMIN_UID="$uid" DEST_PATH="$dest" uv run --project "$REPO_ROOT" python - <<'PY'
+  LAMIN_UID="$uid" DEST_PATH="$dest" uv run --project "$LOCAL_REPO" python - <<'PY'
 import json, os, shutil
 from pathlib import Path
 import anndata as ad
@@ -103,7 +108,7 @@ PY
 
 first_query_id() {
   local zarr_path="$1"
-  ZARR_PATH="$zarr_path" uv run --project "$REPO_ROOT" python - <<'PY'
+  ZARR_PATH="$zarr_path" uv run --project "$LOCAL_REPO" python - <<'PY'
 import json, os
 import anndata as ad
 adata = ad.read_zarr(os.environ["ZARR_PATH"])
