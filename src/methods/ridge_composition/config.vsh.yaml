@@ -14,7 +14,6 @@ references:
     - 10.48550/arXiv.2606.08493
 
 links:
-  # TODO(scope-public): switch to https://github.com/psl-schaefer/SCOPE once public
   repository: https://github.com/scikit-learn/scikit-learn
   documentation: https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression-and-classification
 

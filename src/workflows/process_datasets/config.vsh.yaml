@@ -6,6 +6,7 @@ argument_groups:
     arguments:
       - name: "--input"
         __merge__: /src/api/file_common_dataset.yaml
+        type: file
         required: true
         direction: input
       - name: "--queries_include"
@@ -17,14 +18,17 @@ argument_groups:
     arguments:
       - name: "--output_train"
         __merge__: /src/api/file_train.yaml
+        type: file
         required: true
         direction: output
       - name: "--output_test"
         __merge__: /src/api/file_test.yaml
+        type: file
         required: true
         direction: output
       - name: "--output_solution"
         __merge__: /src/api/file_solution.yaml
+        type: file
         required: true
         direction: output
 

@@ -15,6 +15,10 @@ workflow run_wf {
   main:
   output_ch = input_ch
 
+    | map { id, state ->
+      [id, state + [_meta: [join_id: id]]]
+    }
+
     | check_dataset_with_schema.run(
       fromState: { id, state ->
         def schema = findArgumentSchema(meta.config, "input")
@@ -70,7 +74,7 @@ workflow run_wf {
       ]
     )
 
-    | setState(["output_train", "output_test", "output_solution"])
+    | setState(["output_train", "output_test", "output_solution", "_meta"])
 
   emit:
   output_ch
