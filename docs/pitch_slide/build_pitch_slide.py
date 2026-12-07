@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build Track 11 OpenProblems Hackathon overview slide (.pptx, .pdf, .svg, .png).
 
-Centerpiece:
-  - 3 spacious Voronoi/Delaunay tissue panels focused on HOW WE TRAIN & TEST:
-      1. Annotated Tissue (Focal cell type across Source & Target domains)
-      2. Training Split   (Hold out focal cells in Target domain from model & graph)
-      3. Test-Time Transfer (Place Source focal cell into focal-pruned Target neighborhood)
-  - Plain-English labels (zero heavy math subscripts), dropping population-cloud panel D
-  - 2 clean bottom cards + explicit 'TEAM COMPLETE (2 PARTICIPANTS · NO OPEN SPOTS)' badge
+Structure:
+  - Header: Track 11 eyebrow, title, lead, and Task 1 core question (zero team/recruiting badges)
+  - Centerpiece: 3 rich Voronoi/Delaunay tissue schematics focused on HOW WE TRAIN & TEST:
+      1. Annotated Tissue & Domains (Source vs. Target tissue domains)
+      2. Training Split             (Hold out focal cell type in Target domain from model & graph)
+      3. Test-Time Context Transfer (Place Source focal cell into focal-pruned Target neighborhood)
+  - Bottom 3 clean scientific cards:
+      1. Datasets on LaminDB (MERFISH Brain, Xenium Ovarian, CosMx CRC — 22 queries)
+      2. Included Models & Metrics (Cellina, Steamboat, SpatialProp + 4 baselines + controls/metrics)
+      3. Hackathon Goals (End-to-end OpenProblems leaderboard, more models/checks, CRISPR next step)
 """
 
 from __future__ import annotations
@@ -44,8 +47,6 @@ PALETTE = {
     "card_bg": "#F8FAFC",
     "tissue_bg": "#FCFDFE",
     "tissue_border": "#64748B",
-    "slate_pill_bg": "#F1F5F9",
-    "slate_pill_border": "#CBD5E1",
     # SCOPE tissue palette
     "teal": "#1A887A",
     "teal_soft": "#E6F5F2",
@@ -179,10 +180,9 @@ def build_wide_tissue() -> tuple[
     def tgt_edge_x(y: float) -> float:
         return 204.0 + 14.0 * math.sin((y / H_T - 0.5) * math.pi * 1.15)
 
-    # Curated query source cell (in Source domain) & target anchor (in Target domain)
-    curated_n = (96.0, 122.0)
+    curated_n = (96.0, 106.0)
     curated_nprime = (268.0, 92.0)
-    curated_removed_cstar = (304.0, 92.0)  # Focal neighbor of target anchor pruned at test time
+    curated_removed_cstar = (304.0, 92.0)
 
     nprime_other_nbrs = [
         (250.0, 62.0),
@@ -191,11 +191,11 @@ def build_wide_tissue() -> tuple[
         (280.0, 122.0),
     ]
     n_nbrs = [
-        (64.0, 106.0),
-        (68.0, 138.0),
-        (100.0, 152.0),
-        (126.0, 120.0),
-        (94.0, 90.0),  # Another focal cell in Source neighborhood (kept!)
+        (64.0, 90.0),
+        (68.0, 122.0),
+        (100.0, 136.0),
+        (126.0, 104.0),
+        (94.0, 74.0),
     ]
     extra_held_cstar = [
         (228.0, 52.0),
@@ -204,9 +204,9 @@ def build_wide_tissue() -> tuple[
         (338.0, 62.0),
     ]
     extra_src_cstar = [
-        (46.0, 48.0),
-        (102.0, 54.0),
-        (42.0, 142.0),
+        (46.0, 44.0),
+        (114.0, 46.0),
+        (40.0, 132.0),
     ]
     mid_retained_cstar = [
         (170.0, 58.0),
@@ -235,10 +235,9 @@ def build_wide_tissue() -> tuple[
 
     bg_pts: list[tuple[float, float]] = []
     for x, y in raw_pts:
-        # Keep badge corners clean (bottom-left Source badge & top-right Target/Callout badge)
-        if x < 108 and y > 154:
+        if x < 120 and y > 152:
             continue
-        if x > 214 and y < 32:
+        if x > 202 and y < 32:
             continue
         if any(dist((x, y), cp) < 19.5 for cp in curated_all):
             continue
@@ -345,11 +344,11 @@ def cell_fill_class(kind: str) -> str:
 def render_schematic_defs() -> str:
     return f"""
       .step-num    {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }}
-      .step-title  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 17.5px; font-weight: 700; fill: {PALETTE["ink"]}; }}
-      .step-cap    {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13.4px; font-weight: 500; fill: {PALETTE["body"]}; }}
-      .badge-txt   {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11.8px; font-weight: 700; }}
+      .step-title  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 17.2px; font-weight: 700; fill: {PALETTE["ink"]}; }}
+      .step-cap    {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13.2px; font-weight: 500; fill: {PALETTE["body"]}; }}
+      .badge-txt   {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11.6px; font-weight: 700; }}
       .flow-lbl    {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11.8px; font-weight: 600; fill: {PALETTE["muted"]}; }}
-      .legend-txt  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12.6px; font-weight: 500; fill: {PALETTE["body"]}; }}
+      .legend-txt  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12.4px; font-weight: 500; fill: {PALETTE["body"]}; }}
 
       .tissue-frame     {{ fill: {PALETTE["tissue_bg"]}; stroke: {PALETTE["tissue_border"]}; stroke-width: 1.4; }}
       .ctx-src          {{ fill: {PALETTE["blue"]}; fill-opacity: 0.09; stroke: {PALETTE["blue"]}; stroke-width: 1.6; stroke-opacity: 0.88; stroke-linejoin: round; }}
@@ -396,7 +395,7 @@ def render_schematic_markers() -> str:
 
 
 def render_schematic_body() -> str:
-    """Render 3 rich Voronoi/Delaunay tissue panels (1200 x 296 px) focused on Train & Test."""
+    """Render 3 rich Voronoi/Delaunay tissue panels (1200 x 292 px) focused on Train & Test."""
     (
         cells,
         src_path_d,
@@ -413,7 +412,6 @@ def render_schematic_body() -> str:
     train_set = {c.idx for c in cells if c.idx not in held_set}
     train_edges = [(u, v) for (u, v) in full_edges if u in train_set and v in train_set]
 
-    # Panel 1: Full annotated tissue
     a_edges_svg = "\n          ".join(
         f'<line class="graph-edge" x1="{cells[u].x}" y1="{cells[u].y}" x2="{cells[v].x}" y2="{cells[v].y}"/>'
         for u, v in full_edges
@@ -423,7 +421,6 @@ def render_schematic_body() -> str:
         for c in cells
     )
 
-    # Panel 2: Training split (focal cells in Target held out from training & graph)
     b_edges_svg = "\n          ".join(
         f'<line class="graph-edge" x1="{cells[u].x}" y1="{cells[u].y}" x2="{cells[v].x}" y2="{cells[v].y}"/>'
         for u, v in train_edges
@@ -438,7 +435,6 @@ def render_schematic_body() -> str:
     )
     b_callout_cell = cells[nprime_removed[0]]
 
-    # Panel 3: Test-time neighborhood transfer & focal neighbor pruning
     c_n = cells[idx_n]
     c_np = cells[idx_nprime]
     r_nn = max(math.hypot(cells[j].x - c_n.x, cells[j].y - c_n.y) for j in n_neighbors) + 9.5
@@ -512,14 +508,14 @@ def render_schematic_body() -> str:
         </g>
         <rect class="tissue-frame" width="368" height="186" rx="7" fill="none" style="fill:none"/>
 
-        <rect x="8" y="157" width="98" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["blue"]}" stroke-width="1.15"/>
-        <text class="badge-txt" x="57" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source domain</text>
+        <rect x="8" y="157" width="102" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["blue"]}" stroke-width="1.15"/>
+        <text class="badge-txt" x="59" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source domain</text>
 
-        <rect x="262" y="8" width="98" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["orange"]}" stroke-width="1.15"/>
-        <text class="badge-txt" x="311" y="22.8" text-anchor="middle" fill="{PALETTE["orange"]}">Target domain</text>
+        <rect x="258" y="8" width="102" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["orange"]}" stroke-width="1.15"/>
+        <text class="badge-txt" x="309" y="22.8" text-anchor="middle" fill="{PALETTE["orange"]}">Target domain</text>
       </g>
 
-      <text class="step-cap" x="184" y="242" text-anchor="middle">Same focal cell type across distinct tissue domains</text>
+      <text class="step-cap" x="184" y="242" text-anchor="middle">e.g. Thalamus &#x2192; Isocortex; Mucosa &#x2192; Tumor</text>
     </g>
 
     <!-- Connector 1 -> 2 -->
@@ -541,19 +537,19 @@ def render_schematic_body() -> str:
         </g>
         <rect class="tissue-frame" width="368" height="186" rx="7" fill="none" style="fill:none"/>
 
-        <rect x="8" y="157" width="98" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["blue"]}" stroke-width="1.15"/>
-        <text class="badge-txt" x="57" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source domain</text>
+        <rect x="8" y="157" width="102" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["blue"]}" stroke-width="1.15"/>
+        <text class="badge-txt" x="59" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source domain</text>
 
         <line x1="{b_callout_cell.x:.1f}" y1="{b_callout_cell.y - 7.0:.1f}" x2="304" y2="30" stroke="{PALETTE["teal"]}" stroke-width="1.3"/>
         <rect x="218" y="8" width="142" height="22" rx="4.5" fill="#FFFFFF" fill-opacity="0.96" stroke="{PALETTE["teal"]}" stroke-width="1.15"/>
         <text class="badge-txt" x="289" y="23" text-anchor="middle" fill="{PALETTE["teal"]}">Held out in Target</text>
       </g>
 
-      <text class="step-cap" x="184" y="242" text-anchor="middle">Exclude Target focal cells from graph &amp; fit spatial model</text>
+      <text class="step-cap" x="184" y="242" text-anchor="middle">Exclude Target focal cells from graph &amp; fit model</text>
     </g>
 
     <!-- Connector 2 -> 3 -->
-    <text class="flow-lbl" x="808" y="116" text-anchor="middle">fit model</text>
+    <text class="flow-lbl" x="808" y="116" text-anchor="middle" style="font-size:10.6px;">fit model</text>
     <line x1="793" y1="127" x2="821" y2="127" stroke="#94A3B8" stroke-width="2.1" marker-end="url(#arr-mid)"/>
 
     <!-- ================= PANEL 3: TEST-TIME NEIGHBORHOOD TRANSFER ================= -->
@@ -580,15 +576,16 @@ def render_schematic_body() -> str:
         </g>
         <rect class="tissue-frame" width="368" height="186" rx="7" fill="none" style="fill:none"/>
 
-        <rect x="8" y="157" width="110" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.95" stroke="{PALETTE["blue"]}" stroke-width="1.1"/>
-        <text class="badge-txt" x="63" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source focal cell</text>
+        <line x1="{c_n.x - 4.0:.1f}" y1="{c_n.y + 7.5:.1f}" x2="65" y2="157" stroke="{PALETTE["blue"]}" stroke-width="1.2"/>
+        <rect x="8" y="157" width="114" height="21" rx="4.5" fill="#FFFFFF" fill-opacity="0.96" stroke="{PALETTE["blue"]}" stroke-width="1.1"/>
+        <text class="badge-txt" x="65" y="171.8" text-anchor="middle" fill="{PALETTE["blue"]}">Source focal cell</text>
 
         <line x1="{rem_c.x:.1f}" y1="{rem_c.y - 7.0:.1f}" x2="304" y2="30" stroke="{PALETTE["crimson"]}" stroke-width="1.25"/>
-        <rect x="206" y="8" width="154" height="22" rx="4.5" fill="#FFFFFF" fill-opacity="0.96" stroke="{PALETTE["crimson"]}" stroke-width="1.1"/>
-        <text class="badge-txt" x="283" y="23" text-anchor="middle" fill="{PALETTE["crimson"]}">Focal neighbor pruned</text>
+        <rect x="204" y="8" width="156" height="22" rx="4.5" fill="#FFFFFF" fill-opacity="0.96" stroke="{PALETTE["crimson"]}" stroke-width="1.1"/>
+        <text class="badge-txt" x="282" y="23" text-anchor="middle" fill="{PALETTE["crimson"]}">Focal neighbor pruned</text>
       </g>
 
-      <text class="step-cap" x="184" y="242" text-anchor="middle">Predict Source cell in focal-free Target neighborhood</text>
+      <text class="step-cap" x="184" y="242" text-anchor="middle">Predict expression in focal-free Target neighborhood</text>
     </g>
 
     <!-- ================= COMPACT 4-ITEM LEGEND BAR ================= -->
@@ -640,15 +637,13 @@ def render_full_slide_svg() -> str:
     <style>
       {render_schematic_defs()}
       .eyebrow   {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.8px; fill: {PALETTE["teal"]}; }}
-      .status    {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11.8px; font-weight: 700; letter-spacing: 0.45px; fill: {PALETTE["body"]}; }}
+      .lead      {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14.0px; font-weight: 500; fill: {PALETTE["muted"]}; }}
       .title     {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 33.5px; font-weight: 700; fill: {PALETTE["ink"]}; }}
-      .lead      {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 500; fill: {PALETTE["muted"]}; }}
       .question  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 18px; font-weight: 400; fill: {PALETTE["body"]}; }}
       .col-card  {{ fill: {PALETTE["card_bg"]}; stroke: {PALETTE["border_soft"]}; stroke-width: 1.2; }}
-      .col-head  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 18.5px; font-weight: 700; fill: {PALETTE["ink"]}; }}
-      .col-badge {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11.5px; font-weight: 700; }}
-      .item      {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 15.6px; font-weight: 400; fill: {PALETTE["body"]}; }}
-      .item-sub  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13.6px; font-weight: 400; fill: {PALETTE["muted"]}; }}
+      .col-head  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 17.8px; font-weight: 700; fill: {PALETTE["ink"]}; }}
+      .item      {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13.8px; font-weight: 400; fill: {PALETTE["body"]}; }}
+      .item-sub  {{ font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12.8px; font-weight: 400; fill: {PALETTE["muted"]}; }}
     </style>
     {render_schematic_markers()}
   </defs>
@@ -658,13 +653,9 @@ def render_full_slide_svg() -> str:
 
   <!-- ================= HEADER ================= -->
   <text class="eyebrow" x="40" y="36">TRACK 11  &#x00B7;  OPENPROBLEMS SPATIAL HACKATHON</text>
-
-  <rect x="784" y="17" width="456" height="26" rx="13" fill="{PALETTE["slate_pill_bg"]}" stroke="{PALETTE["slate_pill_border"]}" stroke-width="1.1"/>
-  <text class="status" x="1012" y="34.2" text-anchor="middle">TEAM COMPLETE (2 PARTICIPANTS &#x00B7; NO OPEN SPOTS)</text>
+  <text class="lead" x="1240" y="36" text-anchor="end">Philipp S. L. Sch&#x00E4;fer (Heidelberg University Hospital / EMBL-EBI)</text>
 
   <text class="title" x="40" y="78">Spatial Perturbation Benchmarking</text>
-  <text class="lead" x="1240" y="78" text-anchor="end">Philipp Sch&#x00E4;fer (Heidelberg Univ.)</text>
-
   <text class="question" x="40" y="108">
     <tspan font-weight="700" fill="{PALETTE["teal"]}">Task 1 (Context Transfer):</tspan> How does a cell change when placed into a new tissue microenvironment?
   </text>
@@ -674,43 +665,63 @@ def render_full_slide_svg() -> str:
     {render_schematic_body()}
   </g>
 
-  <!-- ================= 2 SPACIOUS BOTTOM CARDS (y = 448 .. 682) ================= -->
+  <!-- ================= 3 SCIENTIFIC CARDS (y = 450 .. 668, h = 218) ================= -->
+  <!-- Card widths: 364 + 20 + 432 + 20 + 364 = 1200 -->
 
-  <!-- CARD 1: STARTING POINT -->
-  <g transform="translate(40, 448)">
-    <rect class="col-card" width="584" height="232" rx="12"/>
-    <rect x="0" y="0" width="584" height="5" rx="2.5" fill="{PALETTE["blue"]}"/>
+  <!-- CARD 1: DATASETS ON LAMINDB (x = 40, w = 364) -->
+  <g transform="translate(40, 450)">
+    <rect class="col-card" width="364" height="218" rx="11"/>
+    <rect x="0" y="0" width="364" height="5" rx="2.5" fill="{PALETTE["blue"]}"/>
 
-    <text class="col-head" x="28" y="39">Starting Point</text>
-    <rect x="170" y="21" width="166" height="23" rx="11.5" fill="{PALETTE["blue_soft"]}" stroke="{PALETTE["blue_border"]}"/>
-    <text class="col-badge" x="253" y="36.8" text-anchor="middle" fill="{PALETTE["blue"]}">TASK IN PROGRESS</text>
+    <text class="col-head" x="22" y="38">Datasets on LaminDB</text>
 
-    <circle cx="32" cy="84" r="4.2" fill="{PALETTE["blue"]}"/>
-    <text class="item" x="48" y="89.5"><tspan font-weight="700">3 spatial atlases</tspan> staged on LaminDB</text>
-    <text class="item-sub" x="48" y="114">Mouse Brain (MERFISH)  &#x00B7;  Ovarian Cancer (Xenium)  &#x00B7;  Colorectal Cancer (CosMx)</text>
+    <circle cx="26" cy="78" r="3.6" fill="{PALETTE["blue"]}"/>
+    <text class="item" x="39" y="82.5"><tspan font-weight="700">Mouse Whole Brain</tspan> (MERFISH, 140k cells)</text>
 
-    <circle cx="32" cy="158" r="4.2" fill="{PALETTE["blue"]}"/>
-    <text class="item" x="48" y="163.5"><tspan font-weight="700">Initial Task 1 prototype</tspan> drafted locally</text>
-    <text class="item-sub" x="48" y="188">Linear baselines, 3 spatial models (Cellina, Steamboat, SpatialProp) &amp; metrics</text>
+    <circle cx="26" cy="124" r="3.6" fill="{PALETTE["blue"]}"/>
+    <text class="item" x="39" y="128.5"><tspan font-weight="700">Ovarian Cancer</tspan> (Xenium 5K, 363k cells)</text>
+
+    <circle cx="26" cy="170" r="3.6" fill="{PALETTE["blue"]}"/>
+    <text class="item" x="39" y="174.5"><tspan font-weight="700">Colorectal Cancer</tspan> (CosMx, 2.4M cells)</text>
   </g>
 
-  <!-- CARD 2: HACKATHON PLAN -->
-  <g transform="translate(656, 448)">
-    <rect class="col-card" width="584" height="232" rx="12"/>
-    <rect x="0" y="0" width="584" height="5" rx="2.5" fill="{PALETTE["teal"]}"/>
+  <!-- CARD 2: INCLUDED MODELS & METRICS (x = 424, w = 432) -->
+  <g transform="translate(424, 450)">
+    <rect class="col-card" width="432" height="218" rx="11"/>
+    <rect x="0" y="0" width="432" height="5" rx="2.5" fill="{PALETTE["teal"]}"/>
 
-    <text class="col-head" x="28" y="39">Hackathon Plan</text>
-    <rect x="188" y="21" width="220" height="23" rx="11.5" fill="{PALETTE["teal_soft"]}" stroke="{PALETTE["teal_border"]}"/>
-    <text class="col-badge" x="298" y="36.8" text-anchor="middle" fill="{PALETTE["teal"]}">SELF-CONTAINED 2-PERSON TEAM</text>
+    <text class="col-head" x="22" y="38">Included Models &amp; Metrics</text>
 
-    <circle cx="32" cy="84" r="4.2" fill="{PALETTE["teal"]}"/>
-    <text class="item" x="48" y="89.5">Port &amp; run <tspan font-weight="700">end-to-end OpenProblems workflow</tspan> (Viash / Nextflow)</text>
+    <circle cx="26" cy="74" r="3.6" fill="{PALETTE["teal"]}"/>
+    <text class="item" x="39" y="78.5"><tspan font-weight="700">ML Models:</tspan> Cellina, Steamboat, SpatialProp</text>
 
-    <circle cx="32" cy="134" r="4.2" fill="{PALETTE["teal"]}"/>
-    <text class="item" x="48" y="139.5">Finalize <tspan font-weight="700">control scaling &amp; spatial sanity checks</tspan> for first leaderboard</text>
+    <circle cx="26" cy="110" r="3.6" fill="{PALETTE["teal"]}"/>
+    <text class="item" x="39" y="114.5"><tspan font-weight="700">Baselines:</tspan> Mean shift, Cell-type mean shift, Ridge regression</text>
 
-    <circle cx="32" cy="184" r="4.2" fill="{PALETTE["orange"]}"/>
-    <text class="item" x="48" y="189.5"><tspan font-weight="700" fill="{PALETTE["orange"]}">Next:</tspan> extend to CRISPR spatial perturbations (SPAC-seq)</text>
+    <circle cx="26" cy="146" r="3.6" fill="{PALETTE["teal"]}"/>
+    <text class="item" x="39" y="150.5"><tspan font-weight="700">Controls:</tspan> Technical duplicate &amp; No change</text>
+
+    <circle cx="26" cy="182" r="3.6" fill="{PALETTE["teal"]}"/>
+    <text class="item" x="39" y="186.5"><tspan font-weight="700">Metrics:</tspan> Energy Distance, MSE, Pearson &#x0394;</text>
+  </g>
+
+  <!-- CARD 3: HACKATHON PLAN (x = 876, w = 364) -->
+  <g transform="translate(876, 450)">
+    <rect class="col-card" width="364" height="218" rx="11"/>
+    <rect x="0" y="0" width="364" height="5" rx="2.5" fill="{PALETTE["orange"]}"/>
+
+    <text class="col-head" x="22" y="38">Hackathon Plan</text>
+
+    <circle cx="26" cy="72" r="3.6" fill="{PALETTE["orange"]}"/>
+    <text class="item" x="39" y="76.5">Run <tspan font-weight="700">end-to-end OpenProblems</tspan></text>
+    <text class="item-sub" x="39" y="96">workflow (Viash / Nextflow) &amp; first leaderboard</text>
+
+    <circle cx="26" cy="130" r="3.6" fill="{PALETTE["orange"]}"/>
+    <text class="item" x="39" y="134.5">Finalize <tspan font-weight="700">control scaling &amp; sanity checks</tspan></text>
+    <text class="item-sub" x="39" y="154">&amp; onboard additional spatial models</text>
+
+    <circle cx="26" cy="186" r="3.6" fill="{PALETTE["orange"]}"/>
+    <text class="item" x="39" y="190.5"><tspan font-weight="700" fill="{PALETTE["orange"]}">Next:</tspan> CRISPR spatial perturbations (SPAC-seq)</text>
   </g>
 </svg>
 """
@@ -795,16 +806,6 @@ def add_textbox(
     return tb
 
 
-def add_pill(slide, x: float, y: float, w: float, h: float, text: str, fill_hex: str, border_hex: str, ink_hex: str):
-    pill = add_rounded_rect(slide, x, y, w, h, fill_hex, border_hex, border_pt=0.9, radius=0.5)
-    tf = pill.text_frame
-    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Pt(0)
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    p = tf.paragraphs[0]
-    p.alignment = PP_ALIGN.CENTER
-    add_runs(p, [(text, 11.4, ink_hex, True, False, "Arial")])
-
-
 def build_pptx() -> None:
     SANS = "Arial"
     prs = Presentation()
@@ -822,37 +823,26 @@ def build_pptx() -> None:
         slide,
         40,
         20,
-        600,
+        560,
         22,
         [([("TRACK 11  ·  OPENPROBLEMS SPATIAL HACKATHON", 12.5, PALETTE["teal"], True, False, SANS)], PP_ALIGN.LEFT, 0)],
     )
-    add_pill(
+    add_textbox(
         slide,
-        776,
-        17,
-        464,
-        26,
-        "TEAM COMPLETE (2 PARTICIPANTS · NO OPEN SPOTS)",
-        PALETTE["slate_pill_bg"],
-        PALETTE["slate_pill_border"],
-        PALETTE["body"],
+        640,
+        20,
+        600,
+        22,
+        [([("Philipp S. L. Schäfer (Heidelberg University Hospital / EMBL-EBI)", 13.8, PALETTE["muted"], False, False, SANS)], PP_ALIGN.RIGHT, 0)],
     )
 
     add_textbox(
         slide,
         40,
         47,
-        860,
+        1200,
         42,
         [([("Spatial Perturbation Benchmarking", 33.0, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 0)],
-    )
-    add_textbox(
-        slide,
-        880,
-        55,
-        360,
-        26,
-        [([("Philipp Schäfer (Heidelberg Univ.)", 14.5, PALETTE["muted"], False, False, SANS)], PP_ALIGN.RIGHT, 0)],
     )
     add_textbox(
         slide,
@@ -881,87 +871,144 @@ def build_pptx() -> None:
         height=px_to_in(292),
     )
 
-    # ================= CARD 1: STARTING POINT =================
-    cy, cw, ch = 448, 584, 232
-    add_rounded_rect(slide, 40, cy, cw, ch, PALETTE["card_bg"], PALETTE["border_soft"], border_pt=1.0, radius=0.05)
-    add_rect(slide, 42, cy, cw - 4, 5, PALETTE["blue"])
-    add_textbox(slide, 68, cy + 18, 180, 28, [([("Starting Point", 18.5, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 0)])
-    add_pill(slide, 212, cy + 21, 168, 23, "TASK IN PROGRESS", PALETTE["blue_soft"], PALETTE["blue_border"], PALETTE["blue"])
+    cy, ch = 450, 218
 
+    # ================= CARD 1: DATASETS ON LAMINDB (x = 40, w = 364) =================
+    c1_x, c1_w = 40, 364
+    add_rounded_rect(slide, c1_x, cy, c1_w, ch, PALETTE["card_bg"], PALETTE["border_soft"], border_pt=1.0, radius=0.05)
+    add_rect(slide, c1_x + 2, cy, c1_w - 4, 5, PALETTE["blue"])
     add_textbox(
         slide,
-        68,
-        cy + 64,
-        cw - 48,
-        152,
+        c1_x + 22,
+        cy + 18,
+        c1_w - 38,
+        186,
         [
+            ([("Datasets on LaminDB", 17.8, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 16),
             (
                 [
-                    ("• ", 15.6, PALETTE["blue"], True, False, SANS),
-                    ("3 spatial atlases", 15.6, PALETTE["body"], True, False, SANS),
-                    (" staged on LaminDB", 15.6, PALETTE["body"], False, False, SANS),
+                    ("• ", 13.8, PALETTE["blue"], True, False, SANS),
+                    ("Mouse Whole Brain", 13.8, PALETTE["body"], True, False, SANS),
+                    (" (MERFISH, 140k cells)", 13.8, PALETTE["body"], False, False, SANS),
                 ],
                 PP_ALIGN.LEFT,
-                3,
-            ),
-            (
-                [("   Mouse Brain (MERFISH)  ·  Ovarian Cancer (Xenium)  ·  Colorectal Cancer (CosMx)", 13.4, PALETTE["muted"], False, False, SANS)],
-                PP_ALIGN.LEFT,
-                18,
+                16,
             ),
             (
                 [
-                    ("• ", 15.6, PALETTE["blue"], True, False, SANS),
-                    ("Initial Task 1 prototype", 15.6, PALETTE["body"], True, False, SANS),
-                    (" drafted locally", 15.6, PALETTE["body"], False, False, SANS),
+                    ("• ", 13.8, PALETTE["blue"], True, False, SANS),
+                    ("Ovarian Cancer", 13.8, PALETTE["body"], True, False, SANS),
+                    (" (Xenium 5K, 363k cells)", 13.8, PALETTE["body"], False, False, SANS),
                 ],
                 PP_ALIGN.LEFT,
-                3,
+                16,
             ),
             (
-                [("   Linear baselines, 3 spatial models (Cellina, Steamboat, SpatialProp) & metrics", 13.4, PALETTE["muted"], False, False, SANS)],
+                [
+                    ("• ", 13.8, PALETTE["blue"], True, False, SANS),
+                    ("Colorectal Cancer", 13.8, PALETTE["body"], True, False, SANS),
+                    (" (CosMx, 2.4M cells)", 13.8, PALETTE["body"], False, False, SANS),
+                ],
                 PP_ALIGN.LEFT,
                 0,
             ),
         ],
     )
 
-    # ================= CARD 2: HACKATHON PLAN =================
-    add_rounded_rect(slide, 656, cy, cw, ch, PALETTE["card_bg"], PALETTE["border_soft"], border_pt=1.0, radius=0.05)
-    add_rect(slide, 658, cy, cw - 4, 5, PALETTE["teal"])
-    add_textbox(slide, 684, cy + 18, 190, 28, [([("Hackathon Plan", 18.5, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 0)])
-    add_pill(slide, 844, cy + 21, 224, 23, "SELF-CONTAINED 2-PERSON TEAM", PALETTE["teal_soft"], PALETTE["teal_border"], PALETTE["teal"])
-
+    # ================= CARD 2: INCLUDED MODELS & METRICS (x = 424, w = 432) =================
+    c2_x, c2_w = 424, 432
+    add_rounded_rect(slide, c2_x, cy, c2_w, ch, PALETTE["card_bg"], PALETTE["border_soft"], border_pt=1.0, radius=0.05)
+    add_rect(slide, c2_x + 2, cy, c2_w - 4, 5, PALETTE["teal"])
     add_textbox(
         slide,
-        684,
-        cy + 64,
-        cw - 48,
-        152,
+        c2_x + 22,
+        cy + 18,
+        c2_w - 36,
+        186,
         [
+            ([("Included Models & Metrics", 17.8, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 13),
             (
                 [
-                    ("• Port & run ", 15.4, PALETTE["body"], False, False, SANS),
-                    ("end-to-end OpenProblems workflow", 15.4, PALETTE["body"], True, False, SANS),
-                    (" (Viash / Nextflow)", 15.4, PALETTE["body"], False, False, SANS),
+                    ("• ", 13.6, PALETTE["teal"], True, False, SANS),
+                    ("ML Models: ", 13.6, PALETTE["body"], True, False, SANS),
+                    ("Cellina, Steamboat, SpatialProp", 13.6, PALETTE["body"], False, False, SANS),
                 ],
                 PP_ALIGN.LEFT,
-                18,
+                12,
             ),
             (
                 [
-                    ("• Finalize ", 15.4, PALETTE["body"], False, False, SANS),
-                    ("control scaling & spatial sanity checks", 15.4, PALETTE["body"], True, False, SANS),
-                    (" for first leaderboard", 15.4, PALETTE["body"], False, False, SANS),
+                    ("• ", 13.6, PALETTE["teal"], True, False, SANS),
+                    ("Baselines: ", 13.6, PALETTE["body"], True, False, SANS),
+                    ("Mean shift, Cell-type mean shift, Ridge regression", 13.4, PALETTE["body"], False, False, SANS),
                 ],
                 PP_ALIGN.LEFT,
-                18,
+                12,
             ),
             (
                 [
-                    ("• ", 15.4, PALETTE["orange"], True, False, SANS),
-                    ("Next: ", 15.4, PALETTE["orange"], True, False, SANS),
-                    ("extend to CRISPR spatial perturbations (SPAC-seq)", 15.4, PALETTE["body"], False, False, SANS),
+                    ("• ", 13.6, PALETTE["teal"], True, False, SANS),
+                    ("Controls: ", 13.6, PALETTE["body"], True, False, SANS),
+                    ("Technical duplicate & No change", 13.6, PALETTE["body"], False, False, SANS),
+                ],
+                PP_ALIGN.LEFT,
+                12,
+            ),
+            (
+                [
+                    ("• ", 13.6, PALETTE["teal"], True, False, SANS),
+                    ("Metrics: ", 13.6, PALETTE["body"], True, False, SANS),
+                    ("Energy Distance, MSE, Pearson Δ", 13.6, PALETTE["body"], False, False, SANS),
+                ],
+                PP_ALIGN.LEFT,
+                0,
+            ),
+        ],
+    )
+
+    # ================= CARD 3: HACKATHON PLAN (x = 876, w = 364) =================
+    c3_x, c3_w = 876, 364
+    add_rounded_rect(slide, c3_x, cy, c3_w, ch, PALETTE["card_bg"], PALETTE["border_soft"], border_pt=1.0, radius=0.05)
+    add_rect(slide, c3_x + 2, cy, c3_w - 4, 5, PALETTE["orange"])
+    add_textbox(
+        slide,
+        c3_x + 22,
+        cy + 18,
+        c3_w - 36,
+        186,
+        [
+            ([("Hackathon Plan", 17.8, PALETTE["ink"], True, False, SANS)], PP_ALIGN.LEFT, 12),
+            (
+                [
+                    ("• Run ", 13.8, PALETTE["body"], False, False, SANS),
+                    ("end-to-end OpenProblems", 13.8, PALETTE["body"], True, False, SANS),
+                ],
+                PP_ALIGN.LEFT,
+                2,
+            ),
+            (
+                [("   workflow (Viash / Nextflow) & first leaderboard", 12.6, PALETTE["muted"], False, False, SANS)],
+                PP_ALIGN.LEFT,
+                12,
+            ),
+            (
+                [
+                    ("• Finalize ", 13.8, PALETTE["body"], False, False, SANS),
+                    ("control scaling & sanity checks", 13.8, PALETTE["body"], True, False, SANS),
+                ],
+                PP_ALIGN.LEFT,
+                2,
+            ),
+            (
+                [("   & onboard additional spatial models", 12.6, PALETTE["muted"], False, False, SANS)],
+                PP_ALIGN.LEFT,
+                13,
+            ),
+            (
+                [
+                    ("• ", 13.8, PALETTE["orange"], True, False, SANS),
+                    ("Next: ", 13.8, PALETTE["orange"], True, False, SANS),
+                    ("CRISPR spatial perturbations (SPAC-seq)", 13.6, PALETTE["body"], False, False, SANS),
                 ],
                 PP_ALIGN.LEFT,
                 0,
