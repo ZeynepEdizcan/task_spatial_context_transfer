@@ -61,6 +61,19 @@ DOCKER_DEFAULT_PLATFORM=linux/amd64 viash ns test --parallel
 scripts/run_benchmark/run_test_local.sh
 ```
 
+On **native Linux Docker + NVIDIA GPU hosts** (e.g. a single-H100 80 GB VM with `docker` + `nvidia-container-runtime`), `run_test_local.sh` and `run_full_local.sh` automatically select [`scripts/run_benchmark/docker_gpu.config`](scripts/run_benchmark/docker_gpu.config) (`--gpus all`, serialized GPU containers):
+
+```bash
+# Sync test resources, build all Viash targets + Docker images, run component unit tests, and run test benchmark
+./scripts/sync_resources.sh
+./scripts/project/build_all_docker_containers.sh
+./scripts/project/test_all_components.sh
+./scripts/run_benchmark/run_test_local.sh
+
+# Fetch all 3 full LaminDB Common Datasets anonymously, generate 22 queries, and run full 22 x 9 benchmark
+./scripts/run_benchmark/run_full_h100.sh
+```
+
 On **NixOS GPU workstations (Beauty / Beast)** without root `docker` group membership, `~/.bashrc` automatically exposes rootless `podman.socket` via `DOCKER_HOST` for `viash`, and Nextflow runs GPU containers natively via `-profile podman` + NVIDIA CDI:
 
 ```bash

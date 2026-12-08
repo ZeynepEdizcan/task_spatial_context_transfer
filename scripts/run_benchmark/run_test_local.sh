@@ -15,15 +15,17 @@ if [ "$(uname -m)" = "arm64" ]; then
 fi
 
 echo "Running Spatial Context Transfer benchmark on test data"
-echo "  Make sure to run 'DOCKER_DEFAULT_PLATFORM=linux/amd64 viash ns build --parallel --setup cachedbuild' first!"
+echo "  Make sure to run 'scripts/project/build_all_docker_containers.sh' first!"
 
 TEST_QUERY_DIR="resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex"
 RUN_ID="testrun_$(date +%Y-%m-%d_%H-%M-%S)"
 publish_dir="temp/results/${RUN_ID}"
 
-# Default to CPU methods when no NVIDIA GPU is available locally; pass "$@" to override.
+CONFIG_FILE="common/nextflow_helpers/labels_ci.config"
 EXTRA_ARGS=()
-if ! command -v nvidia-smi >/dev/null 2>&1; then
+if command -v nvidia-smi >/dev/null 2>&1 && [ "$(uname -s)" = "Linux" ]; then
+  CONFIG_FILE="scripts/run_benchmark/docker_gpu.config"
+else
   EXTRA_ARGS+=(--methods_exclude "cellina;steamboat;spatialprop")
 fi
 
@@ -32,7 +34,7 @@ nextflow run . \
   -profile docker \
   -resume \
   -with-trace "$publish_dir/trace.txt" \
-  -c common/nextflow_helpers/labels_ci.config \
+  -c "$CONFIG_FILE" \
   --id whole_brain_atlas_test__astrocyte__Thalamus__Isocortex \
   --input_train "${TEST_QUERY_DIR}/train.anndata.zarr" \
   --input_test "${TEST_QUERY_DIR}/test.anndata.zarr" \
