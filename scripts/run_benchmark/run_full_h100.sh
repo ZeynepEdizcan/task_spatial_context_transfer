@@ -98,7 +98,8 @@ for s in scores:
     ds = str(s["dataset_id"])
     study = ds.split("__")[0]
     for mid, mval in zip(s["metric_ids"], s["metric_values"]):
-        rows.append({"study": study, "dataset_id": ds, "method": s["method_id"], "metric": mid, "val": float(mval)})
+        val = float("nan") if mval is None else float(mval)
+        rows.append({"study": study, "dataset_id": ds, "method": s["method_id"], "metric": mid, "val": val})
 df = pd.DataFrame(rows)
 
 lines = [

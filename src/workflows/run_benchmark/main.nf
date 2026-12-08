@@ -223,7 +223,10 @@ workflow run_wf {
   // runs that produced them, so their resource usage can be found in the trace
   scored_ch = metric_ch
     | map{ id, state ->
-      def score_uns = readJson(state.metric_output) + [
+      def raw = readJson(state.metric_output)
+      def vals = (raw.metric_values ?: []).collect{ v -> v == null ? Double.NaN : v }
+      def score_uns = raw + [
+        metric_values: vals,
         paramset_name: state.paramset_name,
         paramset: state.paramset,
         metric_component: state.metric_id,
