@@ -1,0 +1,52 @@
+# Data Dictionary
+
+Below is a list of columns included in this dataset along with their descriptions:
+
+- **x_pixel**: x-coordinate of cell centerpoints measured in pixels. Pixel units originate from the maximum intenisty projection scan of the DAPI-stained slide used for the Xenium run.
+- **y_pixel**: y-coordinate of cell centerpoints measured in pixels. Pixel units originate from the maximum intenisty projection scan of the DAPI-stained slide used for the Xenium run.
+- **z_pixel**: z-coordinate of cell centerpoints measured in pixels. Pixel units originate from the maximum intenisty projection scan of the DAPI-stained slide used for the Xenium run.
+- **cell_mask_area**: Area of the convex hull around the cell transcripts.
+- **n_transcripts**: Number of transcripts assigned to cell by Baysor
+- **density**: Transcript density, calculated by deviding number of transcripts with cell mask area.
+- **elongation**: Ratio of the two eigenvalues of the cell covariance matrix, calculated by Baysor.
+- **avg_confidence**: Average confidence of transcripts assigned to cell. Confidence reflects the probability of a transcript to be real, and not noise, calculated by Baysor.
+- **avg_assignment_confidence**: Average assignment confidence per cell, where assignment confidence reflects the confidence of a transcript assigned to the correct cell. Cells with low avg_assignment_confidence have a much higher chance of being an artifact.
+- **max_cluster_frac**: Fraction of the molecules coming from the most popular cluster,calculated by Baysor. Cells with low max_cluster_frac are often doublets.
+- **lifespan**: Number of iterations the given component exists, calculated by Baysor. The maximal lifespan is clipped proportionally to the total number of iterations. Components with a short lifespan likely correspond to noise.
+- **avg_assign_conf_hq_transcripts**: Average assignment confidence of high-quality transcripts assigned to cell. High-quality transcripts are defined as having higher assignment confidence than given threshold, (set to 0.75 in our study).
+- **panel**: Gene panel used for Xenium run (panel 1 or panel 2).
+- **patient**: Patient ID.
+- **condition**: Condition of sample (plaque or control).
+- **original_sample**: Original sample of cell, concatenated as the patient ID and sample condition (plaque or control).
+- **cell_mask_area_um2**: Area of the convex hull around the cell transcripts, converted to square micrometers. Conversion table from pixel to micrometer is found in the metadata of the corresponding samples's maximum intensity projection OME-TIFF file.
+- **sample_subregion**: Subregion the cell belongs to. Subregions were manually annotated.
+- **dist_to_Lumen**: Distance of cell from lumen, calculated in micrometers. Only for panel 1 samples.
+- **dist_to_FC**: Distance of cell from fibrous cap, calculated in micrometers. Only for panel 1 samples.
+- **dist_to_NC**: Distance of cell from necrotic core, calculated in micrometers. Only for panel 1 samples.
+- **dist_to_Intima**: Distance of cell from intima, calculated in micrometers. Only for panel 1 samples.
+- **dist_to_Media**: Distance from media, calculated in micrometers. Only for panel 1 samples.
+- **final_low_level_celltype**: Final low level celltype, representing main cell identities.
+- **final_high_level_celltype**: Final low level celltype, representing known subtypes within major identities.
+- **final_low_level_celltype_substates**: Final low level cell type substates, representing finer substates within low level cell types.
+- **symptomatic**: Variable describing if patient presented symptoms caused by plaque.
+- **Age**: Patient age.
+- **Sex**: Patient sex.
+- **Hypertension**: Presence of hypertension in patient.
+- **Diabetes**: Presence of diabetes in patient.
+- **Smoking**: Smoking status of patient.
+- **Smoking_ever**: Composite label, with current or ex-smokers indicated as 'yes', patients who never smoked with 'no'.
+- **Dyslipidemia**: Presence of dyslipidemia in patient.
+- **CHD**: Presence of coronary heart disease  in patient.
+- **Atrial fibrillation**: Presence of Atrial fibrillation in patient.
+- **PAD**: Presence of peripheral artery disease in patient.
+- **COPD**: Presence of chronic obstructive pulmonary disease in patient.
+- **Dialysis**: Variable indicating dialysis status of patient.
+- **Height**: Height of patient in centimeters.
+- **Weight**: Weight of patient in kilograms.
+- **BMI**: Body-mass-index of patient.
+- **SAPT**: Single antiplatelet therapy applied in patient.
+- **Statin**: Statin therapy applied in patient.
+- **calcification_degree**: Calcification degree of plaque.
+- **stability**: Stability of sample, following the guidelines established by the American Heart Association and the Redgrave & Rothwell criteria  for plaque stability. For details, see Methods section of manuscript.
+- **x_um**: x-coordinate of cell centerpoints measured in micrometers.
+- **y_um**: y-coordinate of cell centerpoints measured in micrometers.
