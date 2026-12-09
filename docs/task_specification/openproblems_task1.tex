@@ -344,12 +344,12 @@ All predictions and ground-truth matrices are evaluated in $\phi$ space after cl
       - \frac{1}{|Y|(|Y|-1)}\sum_{y\neq y'}\lVert y-y'\rVert_2,
   \end{equation}
   computed in a frozen 50-component centered, unscaled PCA of $\phi$ (\texttt{var["pca50\_mean"]}, \texttt{varm["pca50\_components"]}, fitted once per study on cells outside every query's $\mathcal{I}_{\mathrm{hold}}$). For each evaluation, $\widehat{S}_2$, $T_A$, and $T_B$ are subsampled without replacement to a common size $n_{\mathrm{sub}} = \min(2000, |S_2|, |T_A|, |T_B|)$ across 5 deterministic subsamples shared by all methods, and averaged.
-  \item \textbf{Mean squared error (\texttt{mse}, \texttt{maximize: false})}: the all-gene MSE between population mean profiles,
+  \item \textbf{Root mean squared error (\texttt{rmse}, \texttt{maximize: false})}: the all-gene RMSE between population mean profiles,
   \begin{equation}
-    \mathrm{MSE}(\widehat{S}_2, T_A)
-    = \frac{1}{G}\left\lVert \bar{\phi}(\widehat{S}_2) - \bar{\phi}(T_A) \right\rVert_2^2.
+    \mathrm{RMSE}(\widehat{S}_2, T_A)
+    = \sqrt{\frac{1}{G}\left\lVert \bar{\phi}(\widehat{S}_2) - \bar{\phi}(T_A) \right\rVert_2^2}.
   \end{equation}
-  \item \textbf{Split-control Pearson~$\Delta$ (\texttt{pearson\_delta}, \texttt{maximize: true})}: the Pearson correlation across all $G$ genes between $\Delta_{\mathrm{pred}} = \bar{\phi}(\widehat{S}_2) - \bar{\phi}(S_2)$ and $\Delta_{\mathrm{true}} = \bar{\phi}(T_A) - \bar{\phi}(S_1)$, which avoids shared-baseline sampling-noise inflation by using disjoint source halves $S_1$ and $S_2$~\cite{nicolSpuriousCorrelationInflates2026}. For each evaluation, split-half reliability is measured via the Spearman--Brown-corrected correlation $2r/(1+r)$ between $\Delta_{\mathrm{true}}$ and $\bar{\phi}(T_B) - \bar{\phi}(S_2)$; sections whose mean reliability across their 10 evaluations is below $0.8$ are excluded from \texttt{pearson\_delta} (while retained for \texttt{energy\_distance} and \texttt{mse}). When $\Delta_{\mathrm{pred}} = \mathbf{0}$, \texttt{pearson\_delta} returns $0.0$ (\Cref{subsec:control-methods}).
+  \item \textbf{Split-control Pearson~$\Delta$ (\texttt{pearson\_delta}, \texttt{maximize: true})}: the Pearson correlation across all $G$ genes between $\Delta_{\mathrm{pred}} = \bar{\phi}(\widehat{S}_2) - \bar{\phi}(S_2)$ and $\Delta_{\mathrm{true}} = \bar{\phi}(T_A) - \bar{\phi}(S_1)$, which avoids shared-baseline sampling-noise inflation by using disjoint source halves $S_1$ and $S_2$~\cite{nicolSpuriousCorrelationInflates2026}. For each evaluation, split-half reliability is measured via the Spearman--Brown-corrected correlation $2r/(1+r)$ between $\Delta_{\mathrm{true}}$ and $\bar{\phi}(T_B) - \bar{\phi}(S_2)$; sections whose mean reliability across their 10 evaluations is below $0.8$ are excluded from \texttt{pearson\_delta} (while retained for \texttt{energy\_distance} and \texttt{rmse}). When $\Delta_{\mathrm{pred}} = \mathbf{0}$, \texttt{pearson\_delta} returns $0.0$ (\Cref{subsec:control-methods}).
 \end{enumerate}
 
 Within each query, metric values are averaged over the 10 split-half evaluations and $D=3$ anchor draws inside each qualifying section, and then averaged with equal weight across sections.

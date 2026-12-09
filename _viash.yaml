@@ -29,7 +29,7 @@ description: |
 
   Predictions are evaluated at the population level across 5 repeated 400 um spatial-tile A/B splits
   in both orientations (10 evaluations per section), using Székely-Rizzo energy distance in a frozen
-  50-component PCA of `phi`, all-gene mean squared error (MSE), and split-control Pearson Delta
+  50-component PCA of `phi`, all-gene root mean squared error (RMSE), and split-control Pearson Delta
   (with a 0.8 split-half reliability gate), bracketed by an empirical `technical_duplicate` upper
   bound and a provisional `no_change` lower bound (marked TODO for OpenProblems calibration review).
 

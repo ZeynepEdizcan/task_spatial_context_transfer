@@ -108,13 +108,13 @@ lines = [
     qc_line,
     "## Overall Mean Across All 22 Queries\n",
 ]
-overall = df.pivot_table(index="method", columns="metric", values="val", aggfunc="mean")[["energy_distance", "mse", "pearson_delta"]].sort_values("pearson_delta", ascending=False)
+overall = df.pivot_table(index="method", columns="metric", values="val", aggfunc="mean")[["energy_distance", "rmse", "pearson_delta"]].sort_values("pearson_delta", ascending=False)
 lines.append(df_to_markdown(overall))
 lines.append("\n## Per-Study Mean Scores\n")
 for study, g in df.groupby("study"):
     n_q = g["dataset_id"].nunique()
     lines.append(f"### `{study}` ({n_q} queries)\n")
-    piv = g.pivot_table(index="method", columns="metric", values="val", aggfunc="mean")[["energy_distance", "mse", "pearson_delta"]].sort_values("pearson_delta", ascending=False)
+    piv = g.pivot_table(index="method", columns="metric", values="val", aggfunc="mean")[["energy_distance", "rmse", "pearson_delta"]].sort_values("pearson_delta", ascending=False)
     lines.append(df_to_markdown(piv))
     lines.append("")
 

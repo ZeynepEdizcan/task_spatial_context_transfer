@@ -152,7 +152,7 @@ dependencies:
   - name: methods/steamboat
   - name: methods/spatialprop
   - name: metrics/energy_distance
-  - name: metrics/mse
+  - name: metrics/rmse
   - name: metrics/pearson_delta
 
 runners:

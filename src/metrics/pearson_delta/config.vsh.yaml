@@ -15,7 +15,7 @@ info:
         returns `0.0` (marked TODO for OpenProblems control-scaling review).
       references:
         doi:
-          - 10.1101/2025.04.06.647437
+          - 10.64898/2026.05.07.723486
       links:
         repository: https://github.com/scipy/scipy
         documentation: https://docs.scipy.org/doc/scipy/reference/stats.html

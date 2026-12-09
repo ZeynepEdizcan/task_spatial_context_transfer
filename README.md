@@ -31,7 +31,7 @@ All datasets are stored as sharded AnnData Zarr v3 stores (`ANNDATA_AUTO_SHARD_Z
   - GPU spatial models: `cellina` (`sampled@source` NB count draw), `steamboat` (`shift` readout), `spatialprop` (`direct` 2-hop GIN readout)
 - **Metrics (`src/metrics/`)**:
   - `energy_distance`: Székely–Rizzo energy distance in frozen 50-component PCA of $\phi$ (`maximize: false`)
-  - `mse`: All-gene mean squared error between population means in $\phi$ (`maximize: false`)
+  - `rmse`: All-gene root mean squared error between population means in $\phi$ (`maximize: false`)
   - `pearson_delta`: Split-control all-gene Pearson $\Delta$ with $0.8$ section split-half reliability gate (`maximize: true`)
 
 ---

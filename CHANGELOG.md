@@ -7,5 +7,5 @@
 * Added `data_processors/process_dataset` and `workflows/process_datasets` fanning out study-level spatial atlases across the 22 unflagged in-subject real queries under the `refill` holdout rule (`N_DRAWS = 3`).
 * Added `control_methods/{technical_duplicate,no_change}` (with explicit `TODO(lower-bound-control)` on `no_change`).
 * Added CPU baselines `methods/{mean_shift,ct_mean_shift,ridge_expression,ridge_composition}` and GPU spatial models `methods/{cellina,steamboat,spatialprop}`.
-* Added `metrics/{energy_distance,mse,pearson_delta}` and `workflows/run_benchmark`.
+* Added `metrics/{energy_distance,rmse,pearson_delta}` and `workflows/run_benchmark`.
 * Added LaminDB conversion/upload script (`scripts/create_resources/prepare_and_upload_lamin.py`) and local end-to-end verification runner (`scripts/run_poc_local.py`).

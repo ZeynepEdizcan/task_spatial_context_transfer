@@ -26,7 +26,7 @@ OUT_DIR = REPO / "temp" / "poc_smoke"
 
 CONTROLS = ("technical_duplicate", "no_change")
 CPU_METHODS = ("mean_shift", "ct_mean_shift", "ridge_expression", "ridge_composition")
-METRICS = ("energy_distance", "mse", "pearson_delta")
+METRICS = ("energy_distance", "rmse", "pearson_delta")
 
 
 def run_step(script: Path, args: list[str]) -> None:
@@ -96,7 +96,7 @@ def main() -> None:
 
     # Sanity check: technical_duplicate beats no_change on every metric
     assert df.loc["technical_duplicate", "energy_distance"] < df.loc["no_change", "energy_distance"]
-    assert df.loc["technical_duplicate", "mse"] < df.loc["no_change", "mse"]
+    assert df.loc["technical_duplicate", "rmse"] < df.loc["no_change", "rmse"]
     assert df.loc["technical_duplicate", "pearson_delta"] > df.loc["no_change", "pearson_delta"]
     print("\nAll control bracketing checks passed!", flush=True)
 

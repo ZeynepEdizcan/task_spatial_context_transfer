@@ -11,7 +11,7 @@ par = {
     "output": "score.json",
 }
 meta = {
-    "name": "mse",
+    "name": "rmse",
     "resources_dir": str(Path(__file__).resolve().parents[2] / "shared"),
 }
 ## VIASH END
@@ -27,13 +27,13 @@ par = apply_cli_overrides(par)
 
 solution = ad.read_zarr(par["input_solution"])
 prediction = ad.read_zarr(par["input_prediction"])
-scores = evaluate_predictions(solution, prediction, metrics_to_compute=("mse",))
+scores = evaluate_predictions(solution, prediction, metrics_to_compute=("rmse",))
 
 out = {
     "dataset_id": str(prediction.uns["dataset_id"]),
     "normalization_id": str(prediction.uns["normalization_id"]),
     "method_id": str(prediction.uns["method_id"]),
-    "metric_ids": ["mse"],
-    "metric_values": [float(scores["mse"])],
+    "metric_ids": ["rmse"],
+    "metric_values": [float(scores["rmse"])],
 }
 Path(par["output"]).write_text(json.dumps(out, indent=2) + "\n")

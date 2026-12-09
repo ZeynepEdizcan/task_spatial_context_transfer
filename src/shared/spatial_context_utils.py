@@ -563,7 +563,7 @@ def build_solution_splits(
 
 
 # ---------------------------------------------------------------------------
-# Evaluation Metrics (Energy Distance in PCA-50, MSE, Split-Control Pearson Delta)
+# Evaluation Metrics (Energy Distance in PCA-50, RMSE, Split-Control Pearson Delta)
 # ---------------------------------------------------------------------------
 
 
@@ -607,7 +607,7 @@ def spearman_brown(r: float) -> float:
 def evaluate_predictions(
     solution_adata,
     prediction_adata,
-    metrics_to_compute: tuple[str, ...] = ("energy_distance", "mse", "pearson_delta"),
+    metrics_to_compute: tuple[str, ...] = ("energy_distance", "rmse", "pearson_delta"),
 ) -> dict[str, float]:
     """Compute exact SCOPE Round 4 metrics across repeats, orientations, sections, and draws.
 
@@ -652,6 +652,7 @@ def evaluate_predictions(
             draw_maps[d] = pd.Series(np.flatnonzero(mask_d), index=pred_src_ids[mask_d])
 
     need_ed = "energy_distance" in metrics_to_compute
+    need_rmse = "rmse" in metrics_to_compute
     need_mse = "mse" in metrics_to_compute
     need_pd = "pearson_delta" in metrics_to_compute
 
@@ -722,6 +723,8 @@ def evaluate_predictions(
                             for i in range(N_SUBSAMPLES)
                         ]
                         sec_bucket["energy_distance"].append(float(np.mean(eds)))
+                    if need_rmse:
+                        sec_bucket["rmse"].append(float(np.sqrt(np.mean((tb_mean - ta_mean) ** 2))))
                     if need_mse:
                         sec_bucket["mse"].append(float(np.mean((tb_mean - ta_mean) ** 2)))
                     if need_pd:
@@ -740,6 +743,8 @@ def evaluate_predictions(
                                 for i in range(N_SUBSAMPLES)
                             ]
                             sec_bucket["energy_distance"].append(float(np.mean(eds)))
+                        if need_rmse:
+                            sec_bucket["rmse"].append(float(np.sqrt(np.mean((pred_mean - ta_mean) ** 2))))
                         if need_mse:
                             sec_bucket["mse"].append(float(np.mean((pred_mean - ta_mean) ** 2)))
                         if need_pd:

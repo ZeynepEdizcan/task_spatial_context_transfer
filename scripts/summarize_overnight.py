@@ -45,13 +45,13 @@ def summarize_stage(stage_dir: Path) -> list[str]:
 
         for ds, methods in sorted(by_ds.items()):
             lines.append(f"\n#### `{ds}`\n")
-            lines.append("| Method | Energy Distance (↓) | MSE (↓) | Pearson Δ (↑) |")
+            lines.append("| Method | Energy Distance (↓) | RMSE (↓) | Pearson Δ (↑) |")
             lines.append("| :--- | ---: | ---: | ---: |")
             for method, mdict in sorted(methods.items()):
                 ed = f"{mdict['energy_distance']:.5f}" if "energy_distance" in mdict else "—"
-                mse = f"{mdict['mse']:.5f}" if "mse" in mdict else "—"
+                rmse_val = f"{mdict['rmse']:.5f}" if "rmse" in mdict else "—"
                 pd_val = f"{mdict['pearson_delta']:.5f}" if "pearson_delta" in mdict else "—"
-                lines.append(f"| `{method}` | {ed} | {mse} | {pd_val} |")
+                lines.append(f"| `{method}` | {ed} | {rmse_val} | {pd_val} |")
 
     return lines
 

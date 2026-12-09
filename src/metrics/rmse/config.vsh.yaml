@@ -1,14 +1,14 @@
 __merge__: ../../api/comp_metric.yaml
 
-name: mse
+name: rmse
 
 info:
   metrics:
-    - name: mse
-      label: Mean Squared Error
-      summary: "Mean squared error over all modeled genes between predicted and observed population-mean expression profiles."
+    - name: rmse
+      label: Root Mean Squared Error
+      summary: "Root mean squared error over all modeled genes between predicted and observed population-mean expression profiles."
       description: |
-        Mean squared error `1/G * ||mean(phi_pred(S_2)) - mean(phi(T_A))||_2^2` over all modeled genes
+        Root mean squared error `sqrt(1/G * ||mean(phi_pred(S_2)) - mean(phi(T_A))||_2^2)` over all modeled genes
         in normalized `phi` space (predictions clipped at 0), averaged over 5 spatial-tile split repeats
         x 2 orientations, 3 anchor draws, and tissue sections.
       references:

@@ -23,7 +23,7 @@ methods = [
 // construct list of metrics
 metrics = [
   energy_distance,
-  mse,
+  rmse,
   pearson_delta
 ]
 
