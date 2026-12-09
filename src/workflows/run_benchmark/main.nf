@@ -17,7 +17,8 @@ methods = [
   ridge_composition,
   cellina,
   steamboat,
-  spatialprop
+  spatialprop,
+  discell
 ]
 
 // construct list of metrics
