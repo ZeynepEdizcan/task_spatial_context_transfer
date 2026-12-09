@@ -24,6 +24,7 @@ from scipy.spatial import Delaunay, cKDTree  # noqa: E402
 # Constants matching SCOPE Round 4 protocol
 LEAKAGE_BUFFER_UM = 200.0
 UNANNOTATED_CONTEXT = "unannotated"
+AMBIGUOUS_CONTEXT = "ambiguous"
 MIN_NEIGHBORS = 3
 N_DRAWS = 3
 ANCHOR_BASE_SEED = 20261125
@@ -394,7 +395,7 @@ def compute_query_masks(
     """Build leakage-free `is_source`, `is_target`, and `holdout` boolean masks."""
     of_type = cell_type == focal_cell_type
     is_target = of_type & (context == target_context)
-    is_unannotated_focal = of_type & (context == UNANNOTATED_CONTEXT)
+    is_unannotated_focal = of_type & np.isin(context, [UNANNOTATED_CONTEXT, AMBIGUOUS_CONTEXT])
 
     dist = np.full(len(xy), np.inf, dtype=np.float64)
     for sec in np.unique(section):
@@ -493,26 +494,33 @@ def _greedy_tile_halves(counts: np.ndarray, rng: np.random.Generator) -> np.ndar
     return half
 
 
-def _split_one_population(xy: np.ndarray, rng: np.random.Generator, tile_um: float = TILE_UM) -> tuple[np.ndarray, str]:
+def _split_one_population(
+    xy: np.ndarray,
+    rng: np.random.Generator,
+    tile_um: float = TILE_UM,
+    min_tiles_per_half: int = MIN_TILES_PER_HALF,
+    min_cells_per_half: int = MIN_CELLS_PER_HALF,
+) -> tuple[np.ndarray, str]:
     n = len(xy)
-    if n // 2 < MIN_CELLS_PER_HALF:
+    if n // 2 < min_cells_per_half:
         return np.full(n, UNSPLIT, dtype=np.int8), "none"
-    offset = rng.uniform(0.0, tile_um, size=2)
-    keys = np.floor((np.asarray(xy, dtype=np.float64) + offset) / tile_um).astype(np.int64)
-    _, inv, counts = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
-    inv = inv.ravel()
-    if len(counts) >= 2 * MIN_TILES_PER_HALF:
-        for _ in range(MAX_SPLIT_ATTEMPTS):
-            th = _greedy_tile_halves(counts, rng)
-            n_a, n_b = int(counts[th == HALF_A].sum()), int(counts[th == HALF_B].sum())
-            t_a, t_b = int((th == HALF_A).sum()), int((th == HALF_B).sum())
-            if (
-                max(n_a, n_b) > 0
-                and abs(n_a - n_b) / max(n_a, n_b) <= SPLIT_TOLERANCE
-                and min(t_a, t_b) >= MIN_TILES_PER_HALF
-                and min(n_a, n_b) >= MIN_CELLS_PER_HALF
-            ):
-                return th[inv].astype(np.int8), "tile"
+    if tile_um > 0:
+        offset = rng.uniform(0.0, tile_um, size=2)
+        keys = np.floor((np.asarray(xy, dtype=np.float64) + offset) / tile_um).astype(np.int64)
+        _, inv, counts = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
+        inv = inv.ravel()
+        if len(counts) >= 2 * min_tiles_per_half:
+            for _ in range(MAX_SPLIT_ATTEMPTS):
+                th = _greedy_tile_halves(counts, rng)
+                n_a, n_b = int(counts[th == HALF_A].sum()), int(counts[th == HALF_B].sum())
+                t_a, t_b = int((th == HALF_A).sum()), int((th == HALF_B).sum())
+                if (
+                    max(n_a, n_b) > 0
+                    and abs(n_a - n_b) / max(n_a, n_b) <= SPLIT_TOLERANCE
+                    and min(t_a, t_b) >= min_tiles_per_half
+                    and min(n_a, n_b) >= min_cells_per_half
+                ):
+                    return th[inv].astype(np.int8), "tile"
     half = np.full(n, HALF_B, dtype=np.int8)
     half[rng.permutation(n)[: n // 2]] = HALF_A
     return half, "cell"
@@ -528,6 +536,8 @@ def build_solution_splits(
     *,
     tile_um: float = TILE_UM,
     n_repeats: int = N_REPEATS,
+    min_tiles_per_half: int = MIN_TILES_PER_HALF,
+    min_cells_per_half: int = MIN_CELLS_PER_HALF,
 ) -> tuple[np.ndarray, dict[str, str]]:
     """Compute `(n_sol_obs, n_repeats)` int8 half matrix and `split_kinds` dict matching `splits.py`."""
     n_sol = len(xy)
@@ -556,7 +566,13 @@ def build_solution_splits(
                     int(round(tile_um * 1000)),
                 ]
                 rng = np.random.default_rng(np.random.SeedSequence(seed_key))
-                h, kind = _split_one_population(xy[rows], rng, tile_um=tile_um)
+                h, kind = _split_one_population(
+                    xy[rows],
+                    rng,
+                    tile_um=tile_um,
+                    min_tiles_per_half=min_tiles_per_half,
+                    min_cells_per_half=min_cells_per_half,
+                )
                 halves[rows, repeat] = h
                 kinds[f"{sec_name}|{repeat}|{pop_name}"] = kind
     return halves, kinds
@@ -629,6 +645,7 @@ def evaluate_predictions(
     query_id = str(solution_adata.uns["query_id"])
     n_repeats = int(solution_adata.uns["n_repeats"])
     n_draws = int(solution_adata.uns["n_draws"])
+    min_reliability = float(solution_adata.uns.get("min_reliability", MIN_RELIABILITY))
     pca = FrozenPCA(
         mean=np.asarray(solution_adata.var["pca50_mean"], dtype=np.float64),
         components=np.asarray(solution_adata.varm["pca50_components"], dtype=np.float64),
@@ -767,7 +784,7 @@ def evaluate_predictions(
         for sec_name, bucket in sec_scores.items():
             if m == "pearson_delta":
                 mean_rel = float(np.nanmean(sec_reliabilities.get(sec_name, [np.nan])))
-                if not np.isfinite(mean_rel) or mean_rel < MIN_RELIABILITY:
+                if not np.isfinite(mean_rel) or mean_rel < min_reliability:
                     continue
             vals = [v for v in bucket[m] if np.isfinite(v)]
             if vals:

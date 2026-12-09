@@ -28,9 +28,15 @@ for candidate in (meta.get("resources_dir"), str(_here.parents[2] / "shared") if
         sys.path.insert(0, candidate)
 
 from spatial_context_utils import (  # noqa: E402
+    AMBIGUOUS_CONTEXT,
+    MIN_CELLS_PER_HALF,
+    MIN_RELIABILITY,
+    MIN_TILES_PER_HALF,
     N_DRAWS,
     N_PCA_COMPONENTS,
     N_REPEATS,
+    TILE_UM,
+    UNANNOTATED_CONTEXT,
     apply_cli_overrides,
     build_solution_splits,
     compute_query_masks,
@@ -67,6 +73,11 @@ base_dataset_id = str(adata.uns["dataset_id"])
 query_dataset_id = f"{base_dataset_id}__{qid}"
 median_total = float(adata.uns["median_total"])
 norm_id = str(adata.uns["normalization_id"])
+split_tile_um = float(adata.uns.get("split_tile_um", TILE_UM))
+min_tiles_per_half = int(adata.uns.get("min_tiles_per_half", MIN_TILES_PER_HALF))
+min_cells_per_half = int(adata.uns.get("min_cells_per_half", MIN_CELLS_PER_HALF))
+min_reliability = float(adata.uns.get("min_reliability", MIN_RELIABILITY))
+collapse_non_query_contexts = bool(adata.uns.get("collapse_non_query_contexts", False))
 
 print(f">> Building Task 1 query {query_dataset_id} ({focal_ct}: {src_ctx} -> {tgt_ctx})", flush=True)
 
@@ -107,11 +118,24 @@ if isinstance(frozen_map, dict) and qid in frozen_map and float(par["buffer_um"]
     if not masks["is_source"][retained_source].all() or not masks["is_target"][anchors].all():
         raise ValueError(f"Frozen anchors for {qid} failed mask verification")
 else:
-    eligible = eligible_target_anchors(xy, section_codes, target_cells, cell_type == focal_ct)
+    source_cells = np.flatnonzero(masks["is_source"])
+    eligible_all = eligible_target_anchors(xy, section_codes, target_cells, cell_type == focal_ct)
+    min_pop = 2 * min_cells_per_half
+    evaluable_sec_codes = [
+        sc_code
+        for sc_code in np.unique(section_codes[eligible_all])
+        if int((section_codes[source_cells] == sc_code).sum()) >= min_pop
+        and int((section_codes[target_cells] == sc_code).sum()) >= min_pop
+    ]
+    if evaluable_sec_codes:
+        eligible = eligible_all[np.isin(section_codes[eligible_all], evaluable_sec_codes)]
+        target_cells = target_cells[np.isin(section_codes[target_cells], evaluable_sec_codes)]
+    else:
+        eligible = eligible_all
     if not len(eligible):
         raise ValueError(f"Query {qid} has zero eligible target anchors")
     retained_source, anchors = draw_anchors(
-        np.flatnonzero(masks["is_source"]), eligible, section_codes, study_id, qid, n_draws=N_DRAWS
+        source_cells, eligible, section_codes, study_id, qid, n_draws=N_DRAWS
     )
 
 if holdout[retained_source].any():
@@ -128,10 +152,20 @@ train_rows = np.flatnonzero(~holdout)
 is_source_global = np.zeros(adata.n_obs, dtype=bool)
 is_source_global[retained_source] = True
 
+train_context = context[train_rows].copy()
+if collapse_non_query_contexts:
+    keep_exact = (train_context == src_ctx) | (train_context == tgt_ctx)
+    is_unannot_or_bg = np.isin(train_context, [UNANNOTATED_CONTEXT, AMBIGUOUS_CONTEXT, "background"])
+    train_context = np.where(
+        keep_exact,
+        train_context,
+        np.where(is_unannot_or_bg, UNANNOTATED_CONTEXT, "other_perturbed"),
+    )
+
 train_obs = pd.DataFrame(
     {
         "cell_type": cell_type[train_rows],
-        "context": context[train_rows],
+        "context": train_context,
         "section_id": section_names[train_rows],
         "subject_id": subject_names[train_rows],
         "is_source": is_source_global[train_rows],
@@ -217,7 +251,10 @@ split_halves, split_kinds = build_solution_splits(
     is_src_sol,
     study_id,
     qid,
+    tile_um=split_tile_um,
     n_repeats=N_REPEATS,
+    min_tiles_per_half=min_tiles_per_half,
+    min_cells_per_half=min_cells_per_half,
 )
 
 sol_obs = pd.DataFrame(
@@ -241,6 +278,10 @@ sol_uns = {
     "dataset_description": str(adata.uns["dataset_description"]),
     "n_draws": int(N_DRAWS),
     "n_repeats": int(N_REPEATS),
+    "split_tile_um": float(split_tile_um),
+    "min_tiles_per_half": int(min_tiles_per_half),
+    "min_cells_per_half": int(min_cells_per_half),
+    "min_reliability": float(min_reliability),
     "split_kinds_json": json.dumps(split_kinds),
 }
 for opt_key in ("dataset_url", "dataset_reference", "dataset_organism"):

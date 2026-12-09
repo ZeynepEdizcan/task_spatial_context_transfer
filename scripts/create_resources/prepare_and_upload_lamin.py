@@ -8,11 +8,11 @@ optionally uploads them to `openproblems-bio/openproblems-staging` under
 `hackathon/spatial_perturbation/<dataset_id>.anndata.zarr`.
 
 Usage on beauty/beast:
-    ANNDATA_AUTO_SHARD_ZARR_V3=1 uv run --with "lamindb==2.12.2,anndata==0.13.2,zarr==3.4.2,s3fs,pyarrow,scipy,h5py" \\
+    ANNDATA_AUTO_SHARD_ZARR_V3=1 uv run --with "lamindb==2.12.2,anndata==0.13.2,zarr==3.4.2,s3fs,pyarrow,scipy,h5py,scikit-learn" \\
         python prepare_and_upload_lamin.py \\
         --results-root /home/pschaefer/sds-hd/sd22b002/guest/results/SCOPE \\
         --staging-dir /tmp/scope_openproblems_zarr \\
-        --datasets whole_brain_atlas_test whole_brain_atlas ovarian_cancer_xenium colorectal_cancer_atlas \\
+        --datasets whole_brain_atlas_test whole_brain_atlas ovarian_cancer_xenium colorectal_cancer_atlas spac_seq \\
         --upload
 """
 
@@ -24,6 +24,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+import sys
 
 os.environ.setdefault("ANNDATA_AUTO_SHARD_ZARR_V3", "1")
 
@@ -33,7 +34,20 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import scipy.sparse as sp  # noqa: E402
 from anndata.io import read_elem, sparse_dataset  # noqa: E402
-from scipy.spatial import cKDTree  # noqa: E402
+from scipy.sparse.csgraph import connected_components  # noqa: E402
+from scipy.spatial import Delaunay, QhullError, cKDTree  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT / "src" / "shared") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src" / "shared"))
+
+from spatial_context_utils import (  # noqa: E402
+    build_solution_splits,
+    compute_query_masks,
+    eligible_target_anchors,
+    pearson_corr,
+    spearman_brown,
+)
 
 LAMIN_INSTANCE = "openproblems-bio/openproblems-staging"
 KEY_PREFIX = "hackathon/spatial_perturbation"
@@ -131,6 +145,76 @@ STUDY_SPECS = {
             for ct in ("Endothelial", "Fibroblast", "Myeloid", "T_cell")
         ],
     },
+    "spac_seq": {
+        "experiment_id": "spac_seq__lung_metastasis",
+        "dataset_name": "Mouse Lung Metastasis Visium HD CRISPR Screen (SPAC-seq, 3 Mice)",
+        "dataset_organism": "mus_musculus",
+        "dataset_url": "https://spac.pku-genomics.org/#/download",
+        "dataset_reference": ["10.1016/j.cell.2026.04.049"],
+        "dataset_summary": (
+            "10x Visium HD image-segmented single-cell CRISPR screen of MC38 lung metastases across "
+            "three mice (530,001 cells x 2,000 genes) evaluating Macrophage and T-cell bystander "
+            "responses in 50 um perturbation-associated tumor clone neighborhoods."
+        ),
+        "dataset_description": (
+            "Three mouse lung-metastasis tissue sections (M001, M002, M003; 530,001 QC-passing "
+            "image-segmented cells across 2,000 genes selected by cell-type-aware detection rate) "
+            "from the SPAC-seq pooled in-vivo CRISPR screen of MC38-Cas9 colorectal cancer cells "
+            "(Zhang et al., Cell 2026). Coarse cell-type annotations are transferred from 8 um bins "
+            "via 2 um sub-square area plurality, operational tumor clones are identified per sgRNA "
+            "with DBSCAN (40 um, >=20 cells), and bystander contexts are assigned within 50 um of "
+            "non-immune control or knockout clone cells (ambiguous overlaps withheld)."
+        ),
+        "lamin_description": (
+            "10x Visium HD SPAC-seq mouse lung metastasis CRISPR screen (3 mice, 530,001 segmented "
+            "cells x 2,000 genes); Macrophage and T-cell bystander context transfer from Control to "
+            "50 um CRISPR knockout clone neighborhoods; source: Zhang et al., Cell 2026 "
+            "(DOI: 10.1016/j.cell.2026.04.049), preprocessed in SCOPE."
+        ),
+    },
+}
+
+# Author-reported significant niche-remodeling screen hits (padj < 0.05; 138 N1, 48 N2 = 186 genes)
+# from Zhang et al., Cell 2026, Supplementary Table 3 (`Enriched_niche`).
+SPACSEQ_SUPP3_NICHE_HITS: dict[str, str] = {
+    "Abcc3": "N1", "Abcc4": "N1", "Abcc5": "N1", "Abhd2": "N1", "Abi1": "N1",
+    "Actg1": "N2", "Actn1": "N2", "Acvr1b": "N1", "Adap1": "N1", "Add1": "N1",
+    "Adgre5": "N2", "Aimp1": "N1", "Amn": "N1", "Ank": "N1", "Antxr2": "N2",
+    "App": "N1", "Arap1": "N1", "Areg": "N1", "Arf6": "N1", "Arl4a": "N2",
+    "Asph": "N2", "Atp11a": "N1", "Atp13a1": "N1", "Atp13a2": "N1", "Atp1b1": "N1",
+    "Atp2c2": "N1", "Atp6v0a2": "N2", "Azgp1": "N2", "B2m": "N1", "B3gnt3": "N1",
+    "Bcam": "N2", "Bex3": "N1", "Blnk": "N2", "CD274": "N1", "Camk2n1": "N1",
+    "Cant1": "N1", "Car12": "N1", "Ccn1": "N1", "Ccnd1": "N1", "Cd276": "N2",
+    "Cd83": "N1", "Cdc42se1": "N2", "Cdh17": "N1", "Cdh3": "N1", "Cdk16": "N1",
+    "Cftr": "N1", "Ckb": "N2", "Clcn2": "N1", "Cldn15": "N1", "Cln3": "N1",
+    "Clstn1": "N1", "Clu": "N1", "Cnn3": "N1", "Creb1": "N1", "Ctnnd1": "N1",
+    "Cttn": "N1", "Cxcl14": "N1", "Cxcl16": "N2", "Cxcl2": "N1", "Cxcr4": "N2",
+    "Ddit3": "N1", "Dll4": "N1", "Dsg2": "N2", "Egr1": "N1", "Ehd1": "N2",
+    "Ehf": "N1", "Epcam": "N1", "Ephb3": "N2", "Eps8l2": "N1", "Erbin": "N1",
+    "Erc1": "N1", "Errfi1": "N1", "F2rl1": "N2", "Fam174b": "N1", "Fam3c": "N1",
+    "Fgfrl1": "N1", "Flot1": "N2", "Fxyd3": "N1", "Fzd5": "N1", "Gnai2": "N1",
+    "Gnas": "N1", "Gpr108": "N1", "Gpx2": "N1", "Grb7": "N1", "Gucy2c": "N1",
+    "H2-DMb1": "N1", "H2-DMb2": "N2", "H2-Ea": "N2", "H2-Eb2": "N2", "H2-M10.2": "N1",
+    "H2-M10.3": "N1", "H2-M10.4": "N1", "H2-M10.6": "N1", "H2-M5": "N1", "H2-Oa": "N1",
+    "H2-Q1": "N1", "H2-Q10": "N1", "H2-Q7": "N1", "H2-T-ps": "N1", "Heph": "N1",
+    "Hfe": "N2", "Hnf4g": "N1", "Icam1": "N2", "Icam2": "N1", "Id1": "N2",
+    "Ifitm2": "N1", "Ifitm3": "N2", "Ifnar1": "N2", "Il10rb": "N1", "Il22ra1": "N2",
+    "Il4ra": "N1", "Ilk": "N2", "Iqgap1": "N1", "Irf6": "N1", "Itgav": "N1",
+    "Itgb2": "N1", "Jun": "N1", "Kank1": "N1", "Kcnk1": "N1", "Kcnk6": "N1",
+    "Kcnn4": "N2", "Kmt2e": "N1", "Laptm4b": "N2", "Liph": "N1", "Lmna": "N1",
+    "Lmo7": "N1", "Lrig3": "N1", "Ltbp3": "N1", "Mal2": "N2", "Mansc1": "N1",
+    "Mfsd2a": "N2", "Myc": "N1", "Mylk": "N1", "Myo1c": "N1", "Myo6": "N1",
+    "Myorg": "N2", "Nfatc3": "N2", "Nfic": "N2", "Nomo1": "N1", "Nptn": "N2",
+    "Pdlim5": "N1", "Perp": "N2", "Pgap6": "N1", "Phgr1": "N1", "Pi4ka": "N1",
+    "Pick1": "N1", "Piezo1": "N1", "Pigr": "N2", "Pik3ip1": "N1", "Pkd1": "N1",
+    "Plaur": "N1", "Plscr1": "N1", "Pmp22": "N1", "Ppp4c": "N2", "Prom1": "N1",
+    "Psen1": "N2", "Ptk6": "N1", "Rab8a": "N1", "Rnd3": "N1", "Rtn4": "N1",
+    "Sdc1": "N1", "Sdc4": "N1", "Sdcbp2": "N2", "Sema4b": "N1", "Sema4c": "N1",
+    "Slc17a5": "N1", "Slc38a7": "N1", "Slc43a3": "N2", "Slc5a6": "N1", "Slc9a3r1": "N2",
+    "Spint1": "N1", "St14": "N2", "Stat1": "N2", "Stom": "N1", "Sytl2": "N1",
+    "Tacstd2": "N1", "Tcirg1": "N2", "Tgif1": "N1", "Tm9sf4": "N1", "Tmem171": "N1",
+    "Tnfrsf10b": "N1", "Tspan1": "N1", "Txndc15": "N1", "Unc93b1": "N1", "Utrn": "N1",
+    "Yes1": "N1",
 }
 
 REQUIRED_SLOTS = {
@@ -503,6 +587,408 @@ def build_brain_test_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, 
     return zarr_path, desc
 
 
+def _disconnected_patch_mask(
+    coordinates: np.ndarray,
+    section_ids: np.ndarray,
+    *,
+    radius_um: float = 200.0,
+    min_cells: int = 1_000,
+    min_share: float = 0.01,
+) -> np.ndarray:
+    """Exact port of SCOPE `preprocess_observational.disconnected_patch_mask`."""
+    removed = np.zeros(len(coordinates), dtype=bool)
+    xy_all = np.asarray(coordinates, dtype=np.float64)[:, :2]
+    sections = np.asarray(section_ids, dtype=str)
+    for section in sorted(set(sections)):
+        rows = np.flatnonzero(sections == section)
+        n = len(rows)
+        if n < 2:
+            continue
+        xy = xy_all[rows]
+        if n >= 4:
+            try:
+                simplices = Delaunay(xy).simplices
+                u = np.concatenate([simplices[:, 0], simplices[:, 1], simplices[:, 2]])
+                v = np.concatenate([simplices[:, 1], simplices[:, 2], simplices[:, 0]])
+                keep = np.linalg.norm(xy[u] - xy[v], axis=1) <= radius_um
+                adj = sp.coo_matrix((np.ones(int(keep.sum()), dtype=np.int8), (u[keep], v[keep])), shape=(n, n))
+            except QhullError:
+                tree = cKDTree(xy)
+                adj = tree.sparse_distance_matrix(tree, max_distance=radius_um, output_type="coo_matrix")
+        else:
+            tree = cKDTree(xy)
+            adj = tree.sparse_distance_matrix(tree, max_distance=radius_um, output_type="coo_matrix")
+        _, labels = connected_components(adj, directed=False)
+        sizes = np.bincount(labels)
+        largest = int(np.argmax(sizes))
+        threshold = max(min_cells, int(np.ceil(min_share * n)))
+        small = (sizes[labels] < threshold) & (labels != largest)
+        removed[rows[small]] = True
+    return removed
+
+
+def _section_max_cell_type_detection(
+    counts: sp.csr_matrix, cell_types: np.ndarray, *, min_cells: int = 100
+) -> np.ndarray:
+    """Exact port of SCOPE `preprocess_observational.section_max_cell_type_detection`."""
+    csr = counts.tocsr()
+    if csr.nnz and (csr.data == 0).any():
+        csr = csr.copy()
+        csr.eliminate_zeros()
+    n_genes = csr.shape[1]
+    labels = np.asarray(cell_types, dtype=str)
+    max_det = np.zeros(n_genes, dtype=np.float64)
+    used_any = False
+    for label in sorted(set(labels)):
+        rows = np.flatnonzero(labels == label)
+        if len(rows) < min_cells:
+            continue
+        sub = csr[rows]
+        det = np.bincount(sub.indices, minlength=n_genes) / len(rows)
+        np.maximum(max_det, det, out=max_det)
+        used_any = True
+    if not used_any and csr.shape[0] > 0:
+        max_det = np.bincount(csr.indices, minlength=n_genes) / csr.shape[0]
+    return max_det
+
+
+def _identify_spacseq_clones(
+    obs_raw: pd.DataFrame, xy_um: np.ndarray, *, eps_um: float = 40.0, min_samples: int = 20, min_cells: int = 20
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Identify operational DBSCAN clones per `(sample_id, guide_id)` matching `identify_spacseq_clones.py`."""
+    import re
+    from sklearn.cluster import DBSCAN
+
+    gid_s = obs_raw["guide_id"].astype("string").str.strip()
+    pstat_s = obs_raw["perturbation_status"].astype("string")
+    sid_s = obs_raw["sample_id"].astype("string").str.strip()
+    eligible = (
+        obs_raw["guide_id"].notna()
+        & gid_s.ne("")
+        & (~gid_s.str.lower().isin(["unassigned", "ambiguous"]))
+        & obs_raw["perturbation_status"].notna()
+        & pstat_s.isin(["Perturbed", "Control"])
+    ).to_numpy(dtype=bool)
+    pos = np.flatnonzero(eligible)
+
+    working = pd.DataFrame(
+        {
+            "pos": pos,
+            "cell_id": obs_raw.index.astype(str).to_numpy()[pos],
+            "sample_id": sid_s.iloc[pos].to_numpy(dtype=str),
+            "guide_id": gid_s.iloc[pos].to_numpy(dtype=str),
+            "x_um": xy_um[pos, 0],
+            "y_um": xy_um[pos, 1],
+        }
+    )
+
+    in_clone = np.zeros(len(obs_raw), dtype=bool)
+    target_gene = np.full(len(obs_raw), "", dtype=object)
+    n_targeting_clones = 0
+    for (_, guide_str), grp in working.groupby(["sample_id", "guide_id"], sort=True):
+        if len(grp) < min_cells:
+            continue
+        ordered = grp.sort_values("cell_id", kind="mergesort")
+        labels = DBSCAN(eps=eps_um, min_samples=min_samples).fit_predict(
+            ordered[["x_um", "y_um"]].to_numpy(dtype=float)
+        )
+        g_target = re.sub(r"_\d+$", "", str(guide_str))
+        is_ctrl = g_target == "sgnon-targeting"
+        gene_name = "NTC" if is_ctrl else g_target.removeprefix("sg")
+        for lbl in sorted(set(labels) - {-1}):
+            mask = labels == lbl
+            if int(mask.sum()) >= min_cells:
+                member_pos = ordered["pos"].to_numpy(dtype=np.int64)[mask]
+                in_clone[member_pos] = True
+                target_gene[member_pos] = gene_name
+                if not is_ctrl:
+                    n_targeting_clones += 1
+    return in_clone, target_gene.astype(str), n_targeting_clones
+
+
+def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, str]:
+    """Build `spac_seq.anndata.zarr` using SCOPE's CRC 2k-gene rule and 50 um CRISPR clone neighborhoods."""
+    study_id = "spac_seq"
+    spec = STUDY_SPECS[study_id]
+    exp_id = spec["experiment_id"]
+    exp_dir = results_root / study_id / "experiments" / exp_id
+    h5ad_path = exp_dir / "harmonized" / f"{exp_id}_segmented_raw.h5ad"
+    ct_pq_path = exp_dir / "qc" / "annotation_qc" / "cell_type_transfer_candidates.parquet"
+
+    context_radius_um = 50.0
+    buffer_um = 200.0
+    split_tile_um = 75.0
+    min_tiles_per_half = 2
+    min_cells_per_half = 50
+    min_reliability = 0.5
+    min_eligible_anchors = 10
+    n_top_genes = 2_000
+
+    print(f"[{study_id}] Hashing immutable inputs ...", flush=True)
+    h5_sha256 = sha256_file(h5ad_path)
+    ct_sha256 = sha256_file(ct_pq_path)
+
+    ct_df = pd.read_parquet(ct_pq_path)
+    with h5py.File(h5ad_path, "r") as handle:
+        obs_raw = read_elem(handle["obs"])
+        var_raw = read_elem(handle["var"])
+        xy_all = np.asarray(handle["obsm/spatial_um"][:], dtype=np.float64)[:, :2]
+
+        if not obs_raw.index.astype(str).equals(ct_df.index.astype(str)):
+            ct_df = ct_df.reindex(obs_raw.index)
+
+        print(f"[{study_id}] Identifying operational DBSCAN clones (eps=40 um, min_cells=20) ...", flush=True)
+        in_clone_all, tgene_all, n_targeting_clones = _identify_spacseq_clones(obs_raw, xy_all)
+        if n_targeting_clones != 313:
+            raise ValueError(f"Expected 313 targeting DBSCAN clones, got {n_targeting_clones}")
+
+        sec_ids_all = obs_raw["sample_id"].astype(str).to_numpy()
+        ct_series = ct_df["cell_type_overlap_weighted"]
+        disconn = _disconnected_patch_mask(xy_all, sec_ids_all, radius_um=200.0, min_cells=1_000, min_share=0.01)
+        keep_pre = (~disconn) & (~ct_series.isna().to_numpy())
+        ct_str_all = ct_series.fillna("unassigned").astype(str).to_numpy()
+        sections = sorted(set(sec_ids_all))
+
+        det_scores: dict[str, np.ndarray] = {}
+        for sec in sections:
+            m = keep_pre & (sec_ids_all == sec)
+            rows = np.flatnonzero(m)
+            x_sec = sp.csr_matrix(
+                sparse_dataset(handle["layers/counts"])[int(rows[0]) : int(rows[-1]) + 1]
+            )[m[int(rows[0]) : int(rows[-1]) + 1]]
+            det_scores[sec] = _section_max_cell_type_detection(x_sec, ct_str_all[m], min_cells=100)
+
+        mean_det = np.vstack([det_scores[s] for s in sections]).mean(axis=0)
+        gene_order = np.lexsort((np.arange(len(var_raw)), -mean_det))
+        modeled = np.zeros(len(var_raw), dtype=bool)
+        modeled[gene_order[:n_top_genes]] = True
+
+        blocks, order_parts = [], []
+        for sec in sections:
+            m = keep_pre & (sec_ids_all == sec)
+            rows = np.flatnonzero(m)
+            x_sec = sp.csr_matrix(
+                sparse_dataset(handle["layers/counts"])[int(rows[0]) : int(rows[-1]) + 1]
+            )[m[int(rows[0]) : int(rows[-1]) + 1]][:, modeled].astype(np.int32)
+            blocks.append(x_sec)
+            order_parts.append(rows)
+
+    counts = sp.vstack(blocks, format="csr")
+    order = np.concatenate(order_parts)
+    totals = np.asarray(counts.sum(axis=1)).ravel().astype(np.int64)
+    sufficient = totals >= 10
+    counts = counts[sufficient].tocsr()
+    counts.sort_indices()
+    order = order[sufficient]
+    totals = totals[sufficient]
+
+    median_total = float(np.median(totals))
+    normalized = normalize_counts(counts, median_total)
+    normalized.sort_indices()
+
+    obs_sub = obs_raw.iloc[order].copy()
+    var_sub = var_raw.iloc[np.flatnonzero(modeled)].copy()
+    xy = xy_all[order]
+    sec_names = sec_ids_all[order]
+    ct = ct_str_all[order]
+    in_clone = in_clone_all[order]
+    tgene = tgene_all[order]
+    pstat = obs_sub["perturbation_status"].astype(str).to_numpy()
+
+    # Assign 50 um exclusive CRISPR contexts from Non-immune DBSCAN targeting clones and Non-immune NTCs
+    context = np.full(len(order), "background", dtype=object)
+    for sec in sections:
+        ms = sec_names == sec
+        idx_s = np.flatnonzero(ms)
+        xy_s = xy[ms]
+        active_masks = []
+        active_labels = []
+        ctrl_pts = xy[ms & (pstat == "Control") & (ct == "Non-immune cell")]
+        if len(ctrl_pts):
+            active_masks.append(cKDTree(ctrl_pts).query(xy_s, k=1, workers=-1)[0] <= context_radius_um)
+            active_labels.append("Control")
+        for g in sorted(set(tgene[ms & in_clone]) - {"", "NTC"}):
+            pts = xy[ms & in_clone & (tgene == g) & (ct == "Non-immune cell")]
+            if len(pts):
+                active_masks.append(cKDTree(pts).query(xy_s, k=1, workers=-1)[0] <= context_radius_um)
+                active_labels.append(g)
+        mat = np.vstack(active_masks)
+        n_hit = mat.sum(axis=0)
+        first_hit = mat.argmax(axis=0)
+        ctx_s = np.full(len(idx_s), "background", dtype=object)
+        ctx_s[n_hit >= 2] = "ambiguous"
+        ctx_s[n_hit == 1] = np.asarray(active_labels, dtype=object)[first_hit[n_hit == 1]]
+        context[idx_s] = ctx_s
+    context = context.astype(str)
+
+    # Deterministic query selection rule: Zhang et al. Supp Table 3 hit + >=100 buffered src & >=100 tgt
+    # + >=10 eligible anchors + section split-half Spearman-Brown reliability >= 0.5
+    sec_to_code = {s: i for i, s in enumerate(sections)}
+    sec_codes = np.array([sec_to_code[s] for s in sec_names], dtype=np.int32)
+    min_pop = 2 * min_cells_per_half
+
+    queries_list = []
+    any_holdout = np.zeros(len(order), dtype=bool)
+    present_hit_genes = sorted(set(context) & set(SPACSEQ_SUPP3_NICHE_HITS))
+
+    for focal_ct in ("Macrophage", "T"):
+        excl_focal = ct == focal_ct
+        for g in present_hit_genes:
+            qid = make_query_id(focal_ct, "Control", g)
+            masks = compute_query_masks(
+                ct, context, xy, sec_codes, focal_ct, "Control", g, buffer_um=buffer_um
+            )
+            src_rows_all = np.flatnonzero(masks["is_source"])
+            tgt_rows_all = np.flatnonzero(masks["is_target"])
+            if len(src_rows_all) < min_pop or len(tgt_rows_all) < min_pop:
+                continue
+
+            elig_all = eligible_target_anchors(xy, sec_codes, tgt_rows_all, excl_focal)
+            eval_secs = [
+                sc_code
+                for sc_code in np.unique(sec_codes[elig_all])
+                if int((sec_codes[src_rows_all] == sc_code).sum()) >= min_pop
+                and int((sec_codes[tgt_rows_all] == sc_code).sum()) >= min_pop
+                and int((sec_codes[elig_all] == sc_code).sum()) >= min_eligible_anchors
+            ]
+            if not eval_secs:
+                continue
+
+            src_eval = src_rows_all[np.isin(sec_codes[src_rows_all], eval_secs)]
+            tgt_eval = tgt_rows_all[np.isin(sec_codes[tgt_rows_all], eval_secs)]
+            sol_rows = np.concatenate([src_eval, tgt_eval])
+            is_src_sol = np.zeros(len(sol_rows), dtype=bool)
+            is_src_sol[: len(src_eval)] = True
+
+            halves, kinds = build_solution_splits(
+                xy[sol_rows],
+                sec_names[sol_rows],
+                sections,
+                is_src_sol,
+                study_id,
+                qid,
+                tile_um=split_tile_um,
+                n_repeats=5,
+                min_tiles_per_half=min_tiles_per_half,
+                min_cells_per_half=min_cells_per_half,
+            )
+
+            passing_secs = []
+            for sc_code in eval_secs:
+                sec_name = sections[int(sc_code)]
+                src_in_sol = np.flatnonzero(is_src_sol & (sec_names[sol_rows] == sec_name))
+                tgt_in_sol = np.flatnonzero((~is_src_sol) & (sec_names[sol_rows] == sec_name))
+                src_mat = normalized[sol_rows[src_in_sol]].toarray().astype(np.float64)
+                tgt_mat = normalized[sol_rows[tgt_in_sol]].toarray().astype(np.float64)
+                rels = []
+                for rep in range(5):
+                    if "none" in (
+                        kinds.get(f"{sec_name}|{rep}|source", "none"),
+                        kinds.get(f"{sec_name}|{rep}|target", "none"),
+                    ):
+                        continue
+                    hs = halves[src_in_sol, rep]
+                    ht = halves[tgt_in_sol, rep]
+                    for a, b in ((0, 1), (1, 0)):
+                        d_true = tgt_mat[ht == a].mean(axis=0) - src_mat[hs == a].mean(axis=0)
+                        d_dup = tgt_mat[ht == b].mean(axis=0) - src_mat[hs == b].mean(axis=0)
+                        rels.append(spearman_brown(pearson_corr(d_true, d_dup)))
+                mean_rel = float(np.nanmean(rels)) if rels else float("nan")
+                if np.isfinite(mean_rel) and mean_rel >= min_reliability:
+                    passing_secs.append((sec_name, len(src_in_sol), len(tgt_in_sol), round(mean_rel, 4)))
+
+            if passing_secs:
+                queries_list.append(
+                    {
+                        "query_id": qid,
+                        "cell_type": focal_ct,
+                        "source": "Control",
+                        "target": g,
+                        "enriched_niche": SPACSEQ_SUPP3_NICHE_HITS[g],
+                    }
+                )
+                any_holdout |= masks["holdout"]
+                print(
+                    f"[{study_id}] Selected {qid} ({SPACSEQ_SUPP3_NICHE_HITS[g]}): {passing_secs}",
+                    flush=True,
+                )
+
+    if not queries_list:
+        raise RuntimeError("No SPAC-seq queries passed preflight selection!")
+
+    print(
+        f"[{study_id}] Fitting frozen 50-component PCA on {int((~any_holdout).sum()):,} non-holdout cells "
+        f"(out of {len(order):,}) across {len(queries_list)} queries ...",
+        flush=True,
+    )
+    pca_mean, pca_components = fit_pca(normalized, np.flatnonzero(~any_holdout), n_components=50)
+    knn8_cap = knn_distance_cap(xy, sec_names, k=8)
+
+    obs_names = obs_sub.index.astype(str)
+    subj_col = (
+        obs_sub["public_sample_id"].astype(str).to_numpy()
+        if "public_sample_id" in obs_sub.columns
+        else sec_names
+    )
+    obs = pd.DataFrame(
+        {
+            "cell_type": ct,
+            "context": context,
+            "section_id": sec_names,
+            "subject_id": subj_col,
+            "sample_id": sec_names,
+            "source_cell_id": obs_sub["source_cell_id"].astype(str).to_numpy(),
+            "n_counts_modeled_genes": totals,
+        },
+        index=obs_names,
+    )
+    var = pd.DataFrame(
+        {
+            "feature_name": extract_feature_names(var_sub),
+            "pca50_mean": pca_mean,
+        },
+        index=var_sub.index.astype(str),
+    )
+    uns = {
+        "dataset_id": study_id,
+        "dataset_name": spec["dataset_name"],
+        "dataset_url": spec["dataset_url"],
+        "dataset_reference": spec["dataset_reference"],
+        "dataset_summary": spec["dataset_summary"],
+        "dataset_description": spec["dataset_description"],
+        "dataset_organism": spec["dataset_organism"],
+        "normalization_id": "log_median",
+        "median_total": median_total,
+        "study_id": study_id,
+        "source_harmonized_sha256": h5_sha256,
+        "cell_type_transfer_sha256": ct_sha256,
+        "context_radius_um": context_radius_um,
+        "split_tile_um": split_tile_um,
+        "min_tiles_per_half": min_tiles_per_half,
+        "min_cells_per_half": min_cells_per_half,
+        "min_reliability": min_reliability,
+        "collapse_non_query_contexts": True,
+        "knn8_cap_um": knn8_cap,
+        "queries_json": json.dumps(queries_list),
+    }
+
+    out_adata = ad.AnnData(
+        layers={"counts": counts, "normalized": normalized},
+        obs=obs,
+        var=var,
+        obsm={"spatial": xy},
+        varm={"pca50_components": pca_components},
+        uns=uns,
+    )
+    zarr_path = staging_dir / f"{study_id}.anndata.zarr"
+    if zarr_path.exists():
+        shutil.rmtree(zarr_path)
+    print(f"[{study_id}] Writing {zarr_path} ...", flush=True)
+    out_adata.write_zarr(zarr_path)
+    validate_zarr(zarr_path)
+    return zarr_path, spec["lamin_description"]
+
+
 def upload_to_lamin(built: list[tuple[str, Path, str]]) -> dict[str, dict[str, str]]:
     import lamindb as ln
 
@@ -536,12 +1022,14 @@ def main() -> None:
             "whole_brain_atlas",
             "ovarian_cancer_xenium",
             "colorectal_cancer_atlas",
+            "spac_seq",
         ],
         choices=[
             "whole_brain_atlas_test",
             "whole_brain_atlas",
             "ovarian_cancer_xenium",
             "colorectal_cancer_atlas",
+            "spac_seq",
         ],
     )
     parser.add_argument("--upload", action="store_true", help="Upload built Zarr stores to LaminDB")
@@ -553,6 +1041,8 @@ def main() -> None:
     for ds in args.datasets:
         if ds == "whole_brain_atlas_test":
             path, desc = build_brain_test_zarr(args.results_root, args.staging_dir)
+        elif ds == "spac_seq":
+            path, desc = build_spac_seq_zarr(args.results_root, args.staging_dir)
         else:
             path, desc = build_full_study_zarr(ds, args.results_root, args.staging_dir)
         built.append((ds, path, desc))

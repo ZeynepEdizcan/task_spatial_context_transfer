@@ -30,6 +30,14 @@
       "lamin_uri": "lamin://openproblems-bio/openproblems-staging/artifact/4KawUGShluIXdEDl0000",
       "shape": [2443310, 2000],
       "n_queries": 4
+    },
+    "spac_seq": {
+      "uid": "OMolcBz70V1z2Yly0000",
+      "run_uid": "a0ttmCl2dCChuHIc",
+      "key": "hackathon/spatial_perturbation/spac_seq.anndata.zarr",
+      "lamin_uri": "lamin://openproblems-bio/openproblems-staging/artifact/OMolcBz70V1z2Yly0000",
+      "shape": [530001, 2000],
+      "n_queries": 24
     }
   }
 }

@@ -11,7 +11,7 @@ RUN_ID="${RUN_ID:-run_h100_$(date +%Y-%m-%d_%H-%M-%S)}"
 PUBLISH_DIR="resources/results/${RUN_ID}"
 mkdir -p resources/common resources/datasets "$PUBLISH_DIR"
 
-echo "=== [1/3] Fetching 3 full Common Datasets anonymously from openproblems-bio/openproblems-staging ==="
+echo "=== [1/3] Fetching 4 full Common Datasets anonymously from openproblems-bio/openproblems-staging ==="
 uv run python - <<'PY'
 import shutil
 from pathlib import Path
@@ -23,6 +23,7 @@ datasets = [
     ("whole_brain_atlas", "wbmorNzHvsq3yUDQ0000"),
     ("ovarian_cancer_xenium", "KRRiK6AmEOORuJVW0000"),
     ("colorectal_cancer_atlas", "4KawUGShluIXdEDl0000"),
+    ("spac_seq", "OMolcBz70V1z2Yly0000"),
 ]
 for study_id, uid in datasets:
     dest = Path("resources/common") / study_id / "dataset.anndata.zarr"
@@ -35,7 +36,7 @@ for study_id, uid in datasets:
     print(f"Fetched {study_id} ({uid}) -> {dest} {ad.read_zarr(dest).shape}")
 PY
 
-echo "=== [2/3] Running process_datasets across all 3 atlases (22 real queries) ==="
+echo "=== [2/3] Running process_datasets across all 4 studies (46 real queries) ==="
 cat > /tmp/h100_process_datasets_params.yaml <<'EOF'
 param_list:
   - id: whole_brain_atlas
@@ -44,6 +45,8 @@ param_list:
     input: resources/common/ovarian_cancer_xenium/dataset.anndata.zarr
   - id: colorectal_cancer_atlas
     input: resources/common/colorectal_cancer_atlas/dataset.anndata.zarr
+  - id: spac_seq
+    input: resources/common/spac_seq/dataset.anndata.zarr
 output_state: '$id/state.yaml'
 settings: '{"output_train": "$id/train.anndata.zarr", "output_test": "$id/test.anndata.zarr", "output_solution": "$id/solution.anndata.zarr"}'
 publish_dir: resources/datasets
@@ -58,10 +61,10 @@ nextflow run . \
   -params-file /tmp/h100_process_datasets_params.yaml
 
 N_STATES=$(find resources/datasets -name "state.yaml" | wc -l | tr -d ' ')
-echo "Generated ${N_STATES} query datasets under resources/datasets/ (expected: 22)."
-[ "$N_STATES" -eq 22 ]
+echo "Generated ${N_STATES} query datasets under resources/datasets/ (expected: 46)."
+[ "$N_STATES" -eq 46 ]
 
-echo "=== [3/3] Running run_benchmark across all 22 queries x 10 methods x 3 metrics ==="
+echo "=== [3/3] Running run_benchmark across all 46 queries x 10 methods x 3 metrics ==="
 RUN_ID="$RUN_ID" ./scripts/run_benchmark/run_full_local.sh "$@"
 
 echo "=== Generating summary report ==="
@@ -103,10 +106,10 @@ for s in scores:
 df = pd.DataFrame(rows)
 
 lines = [
-    f"# Full 22-Query H100 Benchmark Summary (`{pub.name}`)\n",
+    f"# Full 46-Query H100 Benchmark Summary (`{pub.name}`)\n",
     f"- **Component runs**: `{succ}/{len(runs)}` succeeded",
     qc_line,
-    "## Overall Mean Across All 22 Queries\n",
+    "## Overall Mean Across All 46 Queries\n",
 ]
 overall = df.pivot_table(index="method", columns="metric", values="val", aggfunc="mean")[["energy_distance", "rmse", "pearson_delta"]].sort_values("pearson_delta", ascending=False)
 lines.append(df_to_markdown(overall))
