@@ -1,0 +1,43 @@
+__merge__: ../../api/comp_control_method.yaml
+
+name: technical_duplicate
+label: Technical Duplicate
+summary: "Positive control: scores one half of the observed g-context cells against the other half."
+description: |
+  Splits the observed `g`-context readout cells in `input_solution` into two disjoint halves
+  (seeded). `perturbed` holds half `T_B` (one `T_B` cell per query cell, each `T_B` cell used
+  as evenly as possible) and `control` the query cells' observed counts. The prediction file
+  records half `T_A` in `uns['techdup_reference_obs']` and sets
+  `uns['control_mode'] = 'technical_duplicate'`; the metrics then score against `T_A` only.
+  This is the best score attainable given finite cells and spatial variation.
+
+info:
+  preferred_normalization: counts
+
+arguments:
+  - name: "--seed"
+    type: integer
+    default: 0
+    description: Seed of the T_A / T_B split and of the T_B draw.
+  - name: "--frac"
+    type: double
+    default: 0.5
+    description: Fraction of g-context cells in the reference half T_A.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, lowmem, lowcpu]

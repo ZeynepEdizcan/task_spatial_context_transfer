@@ -1,0 +1,31 @@
+__merge__: ../../api/comp_control_method.yaml
+
+name: no_change
+label: No Change
+summary: "Negative control: predicts no response, the query cells keep their observed counts."
+description: |
+  Returns each query cell's (control-context readout cell's) observed counts as both `control`
+  and `perturbed`, i.e. the donor swap has no effect. This is the floor every method has to
+  beat. Its predicted log-fold change is zero for every gene, so the LFC correlations are
+  undefined (written as null).
+
+info:
+  preferred_normalization: counts
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, lowmem, lowcpu]

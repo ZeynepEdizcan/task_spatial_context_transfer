@@ -1,3 +1,10 @@
+# Unreleased
+
+## NEW FUNCTIONALITY
+
+* Added `scope_spacseq/`: a second SPAC-seq benchmark (lm_01 only). Non-immune senders, Macrophage readout and per-cell `guide` labels, with a Delaunay ≤ 200 µm hold-out. It includes its own `process_dataset`, methods (`cellina`, `steamboat`, `spatialprop`, `mean_shift`, `ct_mean_shift`, `ridge_expression`), controls (`no_change`, `technical_duplicate`), metrics (`rmse`, `energy_distance`, `pearson_delta`), run/scoring scripts and all-genes results averaged over 30 guides.
+
+
 # task_spatial_perturbation 0.1.0
 
 ## INITIAL IMPLEMENTATION

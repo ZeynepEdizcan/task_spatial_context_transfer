@@ -1,0 +1,48 @@
+__merge__: ../../api/comp_method.yaml
+
+name: ridge_expression
+label: Ridge Expression
+summary: "Linear ridge map from mean neighbour expression to a Macrophage's own expression, read out as a shift after the donor swap."
+description: |
+  Port of the `ridge_expression` baseline of task_spatial_context_transfer. Fits a multi-output
+  ridge regression (L2 penalty tuned on a 90/10 validation split over `10^-5 .. 10^2`) on the
+  training readout cells (Macrophages), regressing their log1p CP10k expression onto the mean
+  log1p CP10k expression of their neighbours in the Delaunay training graph (edges <=
+  `radius_um`). The control senders are then replaced by randomly drawn `g`-sender profiles from
+  `input_test`; each query cell is predicted as `y_own + f(mean_phi(N_swapped)) - f(mean_phi(N_own))`
+  on the same graph. `control` = the observed log1p expression.
+
+references:
+  doi:
+    - 10.48550/arXiv.2606.08493
+
+links:
+  repository: https://github.com/PMBio/cellina-reproducibility
+  documentation: https://github.com/PMBio/cellina
+
+info:
+  preferred_normalization: log_cp10k
+
+arguments:
+  - name: "--seed"
+    type: integer
+    default: 0
+    description: Random seed for the 90/10 train/validation split (ridge penalty) and the donor sampling.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, midcpu]

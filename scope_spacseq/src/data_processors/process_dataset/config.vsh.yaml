@@ -1,0 +1,78 @@
+__merge__: ../../api/comp_data_processor.yaml
+
+name: process_dataset
+
+description: |
+  Split the SPAC-seq lm_01 common dataset into train / test / solution for one guide.
+  Senders are Non-immune cells and readout (c*) cells are Macrophages; guides come from
+  the per-cell guide read. Neighbours = cells sharing a Delaunay edge <= radius_um (200).
+  Held out of training: Macrophages in the target domain d_tgt (g-senders and their
+  neighbours) and Macrophages neighbouring d_tgt. All other cells, including other cell
+  types in d_tgt and unannotated cells, stay in train.
+
+arguments:
+  # ---- LaminDB (only used when run with python directly and --input is not given) ----
+  - name: --lamin_instance
+    type: string
+    required: false
+    description: LaminDB instance holding the common dataset, e.g. '<handle>/scope'.
+  - name: --lamin_key
+    type: string
+    default: scope/spatial_perturbation/spac_lm_01.anndata.zarr
+  - name: --dataset_id
+    type: string
+    default: spac_lm_01
+    description: Expected uns['dataset_id']; any other dataset (lm_02, lm_03, perturb-FISH) is rejected.
+
+  # ---- task definition ----
+  - name: --sender_cell_type
+    type: string
+    default: Non-immune cell
+  - name: --readout_cell_type
+    type: string
+    default: Macrophage
+  - name: --guide_col
+    type: string
+    default: guide
+    description: obs column with the per-cell guide read; falls back to 'control' (its name in the common dataset).
+  - name: --control_label
+    type: string
+    default: sgnon-targeting
+    description: Control guide label, used only when the input is a raw slide h5ad without uns['control_label'].
+  - name: --radius_um
+    type: double
+    default: 200
+    description: >-
+      Neighbour distance (microns). Cells are neighbours when they share a Delaunay edge
+      no longer than this. Used for d_tgt, its buffer and the control/g contexts.
+  - name: --min_sender_cells
+    type: integer
+    default: 20
+  - name: --min_context_cells
+    type: integer
+    default: 10
+
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages:
+          - anndata
+          - zarr
+          - numpy
+          - pandas
+          - scipy
+          - lamindb
+          - s3fs
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, lowcpu]

@@ -1,0 +1,42 @@
+type: file
+example: "resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b/prediction.anndata.zarr"
+label: "Prediction"
+summary: Predicted expression of the query cells before and after the donor swap.
+description: |
+  One row per query cell (`train.obs['is_query'] == True`, same `obs_names`).
+  `layers['control']` is the predicted expression in the observed context and
+  `layers['perturbed']` the predicted expression after the neighbouring control senders are
+  replaced by `g`-senders. Both layers are on the scale given by `uns['prediction_scale']`.
+info:
+  format:
+    type: anndata_zarr
+    layers:
+      - type: double
+        name: control
+        description: Predicted expression of the query cells in their observed context.
+        required: true
+      - type: double
+        name: perturbed
+        description: Predicted expression of the query cells after the donor swap.
+        required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique query dataset identifier (`<common_dataset_id>__<query_id>`).
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization of the input data.
+        required: true
+      - type: string
+        name: query_id
+        description: The held-out guide.
+        required: true
+      - type: string
+        name: method_id
+        description: Unique identifier of the method.
+        required: true
+      - type: string
+        name: prediction_scale
+        description: Scale of both layers, one of "counts", "linear", "rate", "unit", "log1p", "log".
+        required: true

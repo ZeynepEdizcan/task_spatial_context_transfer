@@ -1,0 +1,84 @@
+type: file
+example: "resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b/train.anndata.zarr"
+label: "Training Data"
+summary: The slide without the readout cells in and around the held-out guide's target domain.
+description: |
+  All cells except the hold-out. Neighbours are cells that share a Delaunay edge no longer than
+  `radius_um`. The target domain d_tgt is the `g`-senders and their neighbours; every readout
+  cell in d_tgt or next to a d_tgt cell is removed, so the model never sees `g`'s effect on the
+  readout cell type. Other cell types in d_tgt (including the `g`-senders) and unannotated cells
+  stay. `obs['is_query']` marks the control-context readout cells the method must predict for.
+info:
+  format:
+    type: anndata_zarr
+    layers:
+      - type: integer
+        name: counts
+        description: Raw non-negative integer counts.
+        required: true
+      - type: double
+        name: normalized
+        description: Normalized expression log1p(counts / total * 1e4).
+        required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell-type label.
+        required: true
+      - type: string
+        name: perturbation
+        description: Guide read on sender cells; empty string on all other cells.
+        required: true
+      - type: string
+        name: role
+        description: |
+          One of "query_sender" (senders of the held-out guide), "targeting_sender" (senders of
+          other guides), "control_sender", "control_context_readout", "readout", "unannotated", "other".
+        required: true
+      - type: boolean
+        name: is_query
+        description: True for control-context readout cells the method must predict for.
+        required: true
+    var:
+      - type: string
+        name: feature_name
+        description: Gene symbol.
+        required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: 2D cell coordinates (x, y) in micrometres.
+        required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique query dataset identifier (`<common_dataset_id>__<query_id>`).
+        required: true
+      - type: string
+        name: common_dataset_id
+        description: Identifier of the common dataset this query was built from.
+        required: true
+      - type: string
+        name: query_id
+        description: The held-out guide.
+        required: true
+      - type: string
+        name: sender_cell_type
+        description: Cell type that carries the guides.
+        required: true
+      - type: string
+        name: readout_cell_type
+        description: Cell type whose response is scored.
+        required: true
+      - type: string
+        name: control_label
+        description: Label of non-targeting control senders.
+        required: true
+      - type: double
+        name: radius_um
+        description: Maximum Delaunay edge length (micrometres) that makes two cells neighbours.
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization in `layers['normalized']`.
+        required: true

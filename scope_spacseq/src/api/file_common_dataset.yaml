@@ -1,0 +1,103 @@
+type: file
+example: "resources_test/common/spac_lm_01/dataset.anndata.zarr"
+label: "Common Spatial Perturbation Dataset"
+summary: A spatial perturbation dataset with cell types, guide calls and cell coordinates.
+description: |
+  One tissue slide in AnnData Zarr format. Contains raw integer counts (`layers['counts']`),
+  log1p CP10k expression (`layers['normalized']`), cell coordinates in micrometres
+  (`obsm['spatial']`), cell-type and guide annotations (`obs`), and the list of guides that
+  pass the sender-cell threshold (`uns['queries_json']`).
+info:
+  format:
+    type: anndata_zarr
+    layers:
+      - type: integer
+        name: counts
+        description: Raw non-negative integer counts.
+        required: true
+      - type: double
+        name: normalized
+        description: Normalized expression log1p(counts / total * 1e4).
+        required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell-type label.
+        required: true
+      - type: string
+        name: perturbation
+        description: Guide call used to define the targeting library and gene contexts.
+        required: true
+      - type: string
+        name: control
+        description: Column from which control senders are read (equal to `perturbation` unless the dataset uses a separate call).
+        required: true
+    var:
+      - type: string
+        name: feature_name
+        description: Gene symbol.
+        required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: 2D cell coordinates (x, y) in micrometres.
+        required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique identifier of the dataset.
+        required: true
+      - type: string
+        name: dataset_name
+        description: Human-readable name of the dataset.
+        required: true
+      # TODO: make dataset_summary / dataset_description required once upload_dataset.py writes them.
+      - type: string
+        name: dataset_summary
+        description: Short summary of the dataset.
+        required: false
+      - type: string
+        name: dataset_description
+        description: Detailed description of the dataset.
+        required: false
+      - type: string
+        name: dataset_url
+        description: Link to the original source of the dataset.
+        required: false
+      - type: string
+        name: dataset_reference
+        description: DOI or BibTeX reference of the original dataset publication.
+        required: false
+        multiple: true
+      - type: string
+        name: dataset_organism
+        description: Organism identifier (e.g. mus_musculus, homo_sapiens).
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization in `layers['normalized']` ("log_cp10k").
+        required: true
+      - type: string
+        name: sender_cell_type
+        description: Cell type that carries the guides.
+        required: true
+      - type: string
+        name: readout_cell_type
+        description: Cell type whose response is scored.
+        required: true
+      - type: string
+        name: control_label
+        description: Label of non-targeting control senders in `obs['control']`.
+        required: true
+      - type: double
+        name: radius_um
+        description: Radius in micrometres that defines a spatial context.
+        required: true
+      - type: string
+        name: guide_prefix
+        description: Prefix of guide labels (e.g. "sg"), empty if labels are gene symbols.
+        required: false
+      - type: string
+        name: queries_json
+        description: JSON-encoded list of guides that pass the minimum sender-cell threshold.
+        required: true

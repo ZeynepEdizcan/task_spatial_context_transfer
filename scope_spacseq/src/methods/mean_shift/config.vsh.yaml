@@ -1,0 +1,43 @@
+__merge__: ../../api/comp_method.yaml
+
+name: mean_shift
+label: Context Mean Shift
+summary: "Shifts each query cell's own counts by the count ratio between the held-out guide's context and the rest of the tissue."
+description: |
+  Port of the `mean_shift` baseline of task_spatial_context_transfer (Cellina's shared-context
+  baseline). The held-out context d_tgt is rebuilt on `input_train`: the `g`-senders and their
+  Delaunay neighbours (edges <= `radius_um`). Its readout cells were held out, so the cells left
+  there are other cell types. Per gene, the log2 ratio of mean raw counts in d_tgt (annotated,
+  non-readout cells, without the `g`-senders themselves) to mean raw counts across all other
+  annotated training cells is applied to each query cell: `perturbed = (counts + 1) * 2^delta - 1`,
+  `control` = the observed counts. Tests whether a context shift shared across cell types
+  approximates the readout cell type's response.
+
+references:
+  doi:
+    - 10.48550/arXiv.2606.08493
+
+links:
+  repository: https://github.com/PMBio/cellina-reproducibility
+  documentation: https://github.com/PMBio/cellina
+
+info:
+  preferred_normalization: counts
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

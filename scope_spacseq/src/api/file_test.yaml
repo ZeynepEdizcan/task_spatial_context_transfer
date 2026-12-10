@@ -1,0 +1,72 @@
+type: file
+example: "resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b/test.anndata.zarr"
+label: "Test Data"
+summary: The held-out guide's sender cells, the perturbation input a method swaps in.
+description: |
+  Expression and positions of the `g`-sender cells only. Methods use these profiles to replace
+  the control senders around the query cells (donor swap). Contains nothing about the readout
+  response.
+info:
+  format:
+    type: anndata_zarr
+    layers:
+      - type: integer
+        name: counts
+        description: Raw non-negative integer counts.
+        required: true
+      - type: double
+        name: normalized
+        description: Normalized expression log1p(counts / total * 1e4).
+        required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell-type label (always the sender cell type).
+        required: true
+      - type: string
+        name: perturbation
+        description: Guide call (always the held-out guide).
+        required: true
+    var:
+      - type: string
+        name: feature_name
+        description: Gene symbol.
+        required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: 2D cell coordinates (x, y) in micrometres.
+        required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique query dataset identifier (`<common_dataset_id>__<query_id>`).
+        required: true
+      - type: string
+        name: common_dataset_id
+        description: Identifier of the common dataset this query was built from.
+        required: true
+      - type: string
+        name: query_id
+        description: The held-out guide.
+        required: true
+      - type: string
+        name: sender_cell_type
+        description: Cell type that carries the guides.
+        required: true
+      - type: string
+        name: readout_cell_type
+        description: Cell type whose response is scored.
+        required: true
+      - type: string
+        name: control_label
+        description: Label of non-targeting control senders.
+        required: true
+      - type: double
+        name: radius_um
+        description: Radius in micrometres that defines a spatial context.
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization in `layers['normalized']`.
+        required: true

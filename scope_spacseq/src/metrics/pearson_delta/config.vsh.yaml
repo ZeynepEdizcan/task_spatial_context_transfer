@@ -1,0 +1,70 @@
+__merge__: ../../api/comp_metric.yaml
+
+name: pearson_delta
+
+info:
+  metrics:
+    - name: pearson_delta
+      label: Pearson delta
+      summary: "Pearson correlation between the predicted and the observed log2 fold change."
+      description: |
+        Observed log2 FC = real `gene_context` vs real `control_context` Macrophages.
+        Predicted log2 FC = the model's `perturbed` prediction vs the observed control-context
+        expression (counts). Both are scanpy t-test log fold changes on ln(1 + CP_T); Pearson
+        across the scored genes (by default the guide's top-50 DEGs). Null when a fold change
+        is constant (e.g. no_change).
+      references:
+        doi: []
+      min: -1
+      max: 1
+      maximize: true
+
+arguments:
+  - name: --target_sum
+    type: string
+    default: auto
+    description: >-
+      CP_T normalization target. 'auto' = solution.uns['target_sum'] if present,
+      else the median non-zero library size of the observed context cells.
+  - name: --gene_set
+    type: string
+    default: top_deg
+    choices: [top_deg, all]
+    description: >-
+      Genes to score. top_deg = the guide's top --n_top_deg DEGs (g-context vs control
+      context, scanpy t-test) after the detection and DEG filters; all = every gene.
+  - name: --n_top_deg
+    type: integer
+    default: 50
+    description: Number of DEGs scored when --gene_set top_deg, ranked by |t-test score|.
+  - name: --min_detection
+    type: double
+    default: 0.1
+    description: Detection filter, keep a gene detected (count > 0) in at least this fraction of the g-context or the control-context cells.
+  - name: --max_padj
+    type: double
+    default: 0.05
+    description: DEG filter, maximum Benjamini-Hochberg adjusted p-value of the t-test.
+  - name: --min_abs_lfc
+    type: double
+    default: 0.25
+    description: DEG filter, minimum absolute log2 fold change.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_metric_utils.py
+  - path: /src/shared/metrics.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy, scikit-learn, scanpy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

@@ -1,0 +1,30 @@
+namespace: "metrics"
+info:
+  type: metric
+  type_info:
+    label: Metric
+    summary: Compares the predicted response to the observed response of the readout cells.
+    description: |
+      Compares predicted and observed expression of the readout cells: absolute pseudobulk
+      accuracy, energy distance, and correlation of predicted vs observed log-fold change
+      (`g`-context vs control-context).
+arguments:
+  - name: "--input_solution"
+    __merge__: file_solution.yaml
+    direction: input
+    required: true
+  - name: "--input_prediction"
+    __merge__: file_prediction.yaml
+    direction: input
+    required: true
+  - name: "--output"
+    __merge__: file_score.yaml
+    direction: output
+    required: true
+test_resources:
+  - type: python_script
+    path: /common/component_tests/run_and_check_output.py
+  - type: python_script
+    path: /common/component_tests/check_config.py
+  - path: /resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b
+    dest: resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b

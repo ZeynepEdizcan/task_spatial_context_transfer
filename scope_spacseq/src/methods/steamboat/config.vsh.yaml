@@ -1,0 +1,65 @@
+__merge__: ../../api/comp_method.yaml
+
+name: steamboat
+label: Steamboat
+summary: "Self-supervised multi-head ego and local spatial attention model with reconstruction-shift readout."
+description: |
+  Fits Steamboat (`steamboat-bio==0.1.4`, `n_heads=20`, `n_scales=2`) on the 500-nearest-neighbour
+  graph of `input_train`, using log1p CP10k expression. It then reconstructs every cell twice on
+  the same graph: with the observed control senders and with every control sender replaced
+  by a randomly drawn `g`-sender profile from `input_test`. Because Steamboat's reconstruction
+  mixes imperfect self-reconstruction with context effects, predictions use the `shift`
+  readout: `control` is the query cells' observed log1p expression and `perturbed` is
+  `observed + recon(swapped) - recon(observed)`.
+
+references:
+  doi:
+    - 10.1101/2025.04.06.647437
+
+links:
+  repository: https://github.com/ma-compbio/Steamboat
+  documentation: https://github.com/ma-compbio/Steamboat
+
+info:
+  preferred_normalization: log_cp10k
+
+arguments:
+  - name: "--max_epoch"
+    type: integer
+    default: 10000
+    info:
+      test_default: 20
+    description: Maximum number of Adam training epochs (early stopping `stop_eps=1e-4`, `stop_tol=200`).
+  - name: "--seed"
+    type: integer
+    default: 0
+    description: Random seed for initialization, masking and donor sampling.
+  - name: "--n_neighs"
+    type: integer
+    default: 500
+    description: k of the k-nearest-neighbour spatial graph.
+  - name: "--n_heads"
+    type: integer
+    default: 20
+    description: Number of attention heads (metagene programs).
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      - type: python
+        packages:
+          - steamboat-bio==0.1.4
+          - squidpy
+          - scanpy
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [hightime, highmem, midcpu, gpu]

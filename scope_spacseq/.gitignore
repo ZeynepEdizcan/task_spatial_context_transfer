@@ -1,0 +1,54 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[codz]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+env/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# ---- SCOPE outputs -------------------------------------------------------
+# Benchmark runs write large artifacts (predicted .h5ad are ~0.5 GB/gene for
+# some models). Keep the results/ directory tree but never commit its contents.
+results/*
+!results/.gitkeep
+
+# Per-model working/output subdirs if a script is pointed back at its own dir
+**/outputs/
+**/plots/
+**/models/*/models/
+**/train_data/
+*.h5ad
+
+# LaminDB
+.lamin/
+
+# Logs
+log/
+*.log
+
+# Results
+results/*
+!results/.gitkeep
+
+# Credentials
+.env
+.env.*
+/data/
+__pycache__/
+*.pyc

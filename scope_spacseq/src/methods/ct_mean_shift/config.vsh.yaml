@@ -1,0 +1,50 @@
+__merge__: ../../api/comp_method.yaml
+
+name: ct_mean_shift
+label: Cell-Type Mean Shift
+summary: "Adds the average per-cell-type shift between the g-context and the control context to each query cell."
+description: |
+  Port of the `ct_mean_shift` baseline of task_spatial_context_transfer. On `input_train`, with
+  neighbours = Delaunay edges <= `radius_um`, the control context (next to a control sender, next
+  to no targeting sender) and the g-context (next to a `g`-sender, next to no control sender and
+  no other guide) are built for every cell type. For each annotated cell type other than the
+  readout type, senders excluded, with at least `min_cells` cells in both contexts, the shift is
+  mean log1p CP10k in the g-context minus mean in the control context. The shifts are averaged
+  with equal weight per cell type and added to each query cell's observed log1p expression
+  (clipped at 0). `control` = the observed log1p expression. With no qualifying cell type the
+  shift is 0. Comparing each cell type with itself removes the effect of a different cell-type mix.
+
+references:
+  doi:
+    - 10.48550/arXiv.2606.08493
+
+links:
+  repository: https://github.com/PMBio/cellina-reproducibility
+  documentation: https://github.com/PMBio/cellina
+
+info:
+  preferred_normalization: log_cp10k
+
+arguments:
+  - name: "--min_cells"
+    type: integer
+    default: 30
+    description: Minimum number of cells of a cell type in each context for it to contribute a shift.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        packages: [anndata, zarr, numpy, pandas, scipy]
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

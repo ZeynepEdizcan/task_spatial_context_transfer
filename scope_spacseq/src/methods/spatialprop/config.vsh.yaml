@@ -1,0 +1,64 @@
+__merge__: ../../api/comp_method.yaml
+
+name: spatialprop
+label: SpatialProp
+summary: "Two-hop Graph Isomorphism Network reconstructing masked center-cell expression from Delaunay neighbourhoods."
+description: |
+  Fits SpatialProp's 2-layer Graph Isomorphism Network (pinned commit `6a81e05`,
+  `hidden_channels=64`, `WeightedL1Loss`) on two-hop subgraphs of the Delaunay graph of
+  `input_train` (edges <= 200 um), with the center cell's expression zeroed out. Each query
+  cell is predicted from its two-hop subgraph twice: with the observed control senders, and
+  with every control sender replaced by a randomly drawn `g`-sender profile from `input_test`.
+  Predictions are rescaled to the query cell's observed log1p CP10k total.
+
+references:
+  doi:
+    - 10.64898/2025.11.30.691355
+
+links:
+  repository: https://github.com/abuendia/spatial-prop
+  documentation: https://github.com/abuendia/spatial-prop
+
+info:
+  preferred_normalization: log_cp10k
+
+arguments:
+  - name: "--epochs"
+    type: integer
+    default: 100
+    info:
+      test_default: 2
+    description: Number of GIN training epochs.
+  - name: "--seed"
+    type: integer
+    default: 0
+    description: Random seed for initialization, batch shuffling and donor sampling.
+  - name: "--graph_max_edge_um"
+    type: double
+    default: 200
+    description: Maximum Delaunay edge length of the model graph (microns).
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/shared/scope_method_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      - type: docker
+        run: apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+      - type: python
+        packages:
+          - setuptools<81
+          - six>=1.16
+          - torch-geometric
+      - type: docker
+        run: pip install --no-deps git+https://github.com/abuendia/spatial-prop@6a81e05acf84d31235e446b022922f77040d8c4a
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [hightime, highmem, midcpu, gpu]

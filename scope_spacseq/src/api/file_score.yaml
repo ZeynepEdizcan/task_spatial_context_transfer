@@ -1,0 +1,34 @@
+type: file
+example: "resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b/score.anndata.zarr"
+label: "Score"
+summary: Metric values for one prediction.
+info:
+  format:
+    type: anndata_zarr
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique query dataset identifier (`<common_dataset_id>__<query_id>`).
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization of the input data.
+        required: true
+      - type: string
+        name: method_id
+        description: Unique identifier of the method.
+        required: true
+      - type: string
+        name: query_id
+        description: The held-out guide.
+        required: true
+      - type: string
+        name: metric_ids
+        description: One or more metric identifiers.
+        multiple: true
+        required: true
+      - type: double
+        name: metric_values
+        description: Metric values, same length and order as `metric_ids`.
+        multiple: true
+        required: true

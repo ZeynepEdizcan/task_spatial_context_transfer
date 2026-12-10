@@ -1,0 +1,34 @@
+namespace: "control_methods"
+info:
+  type: control_method
+  type_info:
+    label: Control Method
+    summary: Positive and negative controls that bracket the metric scale.
+    description: |
+      `no_change` (negative control) predicts no response. `technical_duplicate` (positive control)
+      scores one half of the observed `g`-context cells against the other half, the best any method
+      can do given finite cells. Control methods may read the solution.
+arguments:
+  - name: "--input_train"
+    __merge__: file_train.yaml
+    direction: input
+    required: true
+  - name: "--input_test"
+    __merge__: file_test.yaml
+    direction: input
+    required: true
+  - name: "--input_solution"
+    __merge__: file_solution.yaml
+    direction: input
+    required: true
+  - name: "--output"
+    __merge__: file_prediction.yaml
+    direction: output
+    required: true
+test_resources:
+  - type: python_script
+    path: /common/component_tests/run_and_check_output.py
+  - type: python_script
+    path: /common/component_tests/check_config.py
+  - path: /resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b
+    dest: resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b

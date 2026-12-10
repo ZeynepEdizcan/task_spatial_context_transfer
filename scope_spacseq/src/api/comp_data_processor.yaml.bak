@@ -1,0 +1,38 @@
+namespace: "data_processors"
+info:
+  type: data_processor
+  type_info:
+    label: Data processor
+    summary: Splits a common dataset into train, test and solution for one held-out guide.
+    description: |
+      For one guide `g` (the query):
+        1. Removes the `g`-senders and the readout cells within `radius_um` of them from `output_train`.
+        2. Writes the `g`-sender profiles to `output_test`.
+        3. Writes the measured control-context and `g`-context readout cells to `output_solution`.
+arguments:
+  - name: "--input"
+    __merge__: file_common_dataset.yaml
+    direction: input
+    required: true
+  - name: "--query_id"
+    type: string
+    direction: input
+    required: false
+    description: Guide to hold out. Defaults to the first guide in `input.uns['queries_json']`.
+  - name: "--output_train"
+    __merge__: file_train.yaml
+    direction: output
+    required: true
+  - name: "--output_test"
+    __merge__: file_test.yaml
+    direction: output
+    required: true
+  - name: "--output_solution"
+    __merge__: file_solution.yaml
+    direction: output
+    required: true
+test_resources:
+  - path: /resources_test/common/spac_lm_01
+    dest: resources_test/common/spac_lm_01
+  - type: python_script
+    path: /common/component_tests/run_and_check_output.py

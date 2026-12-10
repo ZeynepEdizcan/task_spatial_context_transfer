@@ -1,0 +1,54 @@
+viash_version: 0.9.7
+
+name: task_spatial_perturbation
+organization: openproblems-bio
+version: dev
+
+license: MIT
+keywords: [spatial-transcriptomics, perturbation, counterfactual, niche-response, openproblems, benchmark]
+links:
+  # TODO: point to the task repository once it exists on GitHub.
+  issue_tracker: https://github.com/openproblems-bio/openproblems/issues
+  repository: https://github.com/openproblems-bio/openproblems
+  docker_registry: ghcr.io
+
+label: Spatial Perturbation Response
+summary: Predict how neighbouring readout cells respond when a guide gene is perturbed in nearby sender cells.
+description: |
+  For each guide gene `g`, a model is trained without ever seeing `g`'s real spatial effect
+  (leave-one-gene-out): the `g`-perturbed sender cells and the readout cells within a fixed
+  radius `R` of them are removed from training.
+
+  At prediction time the model receives the held-out `g`-sender profiles and must predict the
+  expression of control-context readout cells (readout cells near control senders only) twice:
+  in their observed context, and after the neighbouring control senders are replaced by
+  `g`-senders (donor swap, geometry unchanged).
+
+  The predicted log-fold change (perturbed vs control) is compared to the observed log-fold change
+  between measured `g`-context and control-context readout cells. Spatial contexts are defined on a
+  fixed-radius Euclidean neighbourhood (150 um), independent of each model's own spatial graph.
+
+# TODO: add the DOIs of the perturb-FISH and SPAC-seq dataset publications.
+# references:
+#   doi:
+#     - ...
+
+# TODO: add a thumbnail and LaminDB test resources once they exist.
+# info:
+#   image: thumbnail.svg
+#   test_resources:
+#     - path: lamin://...
+#       dest: resources_test/...
+
+authors:
+  - name: Zeynep Edizcan
+    roles: [ "author", "maintainer" ]
+
+config_mods: |
+  .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h" }
+
+repositories:
+  - name: openproblems
+    type: github
+    repo: openproblems-bio/openproblems
+    tag: build/main

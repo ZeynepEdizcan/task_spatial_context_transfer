@@ -1,0 +1,81 @@
+type: file
+example: "resources_test/task_spatial_perturbation/spac_lm_01__sgSema4b/train.anndata.zarr"
+label: "Training Data"
+summary: The slide without the held-out guide's senders and the readout cells near them.
+description: |
+  All cells except the leave-one-gene-out hold-out: the `g`-senders and the readout cells within
+  `radius_um` of any `g`-sender are removed, so the model never sees `g`'s spatial effect.
+  `obs['is_query']` marks the control-context readout cells the method must predict for.
+info:
+  format:
+    type: anndata_zarr
+    layers:
+      - type: integer
+        name: counts
+        description: Raw non-negative integer counts.
+        required: true
+      - type: double
+        name: normalized
+        description: Normalized expression log1p(counts / total * 1e4).
+        required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell-type label.
+        required: true
+      - type: string
+        name: perturbation
+        description: Guide call on sender cells; empty string on all other cells.
+        required: true
+      - type: string
+        name: role
+        description: |
+          One of "control_sender", "targeting_sender", "control_context_readout", "readout", "other".
+        required: true
+      - type: boolean
+        name: is_query
+        description: True for control-context readout cells the method must predict for.
+        required: true
+    var:
+      - type: string
+        name: feature_name
+        description: Gene symbol.
+        required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: 2D cell coordinates (x, y) in micrometres.
+        required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: Unique query dataset identifier (`<common_dataset_id>__<query_id>`).
+        required: true
+      - type: string
+        name: common_dataset_id
+        description: Identifier of the common dataset this query was built from.
+        required: true
+      - type: string
+        name: query_id
+        description: The held-out guide.
+        required: true
+      - type: string
+        name: sender_cell_type
+        description: Cell type that carries the guides.
+        required: true
+      - type: string
+        name: readout_cell_type
+        description: Cell type whose response is scored.
+        required: true
+      - type: string
+        name: control_label
+        description: Label of non-targeting control senders.
+        required: true
+      - type: double
+        name: radius_um
+        description: Radius in micrometres that defines a spatial context.
+        required: true
+      - type: string
+        name: normalization_id
+        description: Identifier of the normalization in `layers['normalized']`.
+        required: true
