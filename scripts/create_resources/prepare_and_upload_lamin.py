@@ -34,6 +34,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import scipy.sparse as sp  # noqa: E402
 from anndata.io import read_elem, sparse_dataset  # noqa: E402
+from scipy.optimize import minimize  # noqa: E402
 from scipy.sparse.csgraph import connected_components  # noqa: E402
 from scipy.spatial import Delaunay, QhullError, cKDTree  # noqa: E402
 
@@ -154,21 +155,24 @@ STUDY_SPECS = {
         "dataset_summary": (
             "10x Visium HD image-segmented single-cell CRISPR screen of MC38 lung metastases across "
             "three mice (530,001 cells x 2,000 genes) evaluating Macrophage and T-cell bystander "
-            "responses in 50 um perturbation-associated tumor clone neighborhoods."
+            "responses in 50 um perturbation-associated tumor clone neighborhoods (15 queries)."
         ),
         "dataset_description": (
             "Three mouse lung-metastasis tissue sections (M001, M002, M003; 530,001 QC-passing "
             "image-segmented cells across 2,000 genes selected by cell-type-aware detection rate) "
             "from the SPAC-seq pooled in-vivo CRISPR screen of MC38-Cas9 colorectal cancer cells "
-            "(Zhang et al., Cell 2026). Coarse cell-type annotations are transferred from 8 um bins "
-            "via 2 um sub-square area plurality, operational tumor clones are identified per sgRNA "
-            "with DBSCAN (40 um, >=20 cells), and bystander contexts are assigned within 50 um of "
-            "non-immune control or knockout clone cells (ambiguous overlaps withheld)."
+            "(Zhang et al., Cell 2026). Coarse 8 um-bin cell types are transferred via 2 um "
+            "sub-square area plurality, coarse Non-immune cells are deterministically partitioned "
+            "into MC38_Tumor vs. Lung_Parenchyma_Stroma (guide positivity + sign-constrained 46-marker "
+            "logistic classifier), operational tumor clones are identified per sgRNA with DBSCAN "
+            "(40 um, >=20 cells), and exclusive 50 um bystander contexts contrast knockout tumor "
+            "clones against P25 tumor-density-matched intratumoral Control (NTC) seeds."
         ),
         "lamin_description": (
             "10x Visium HD SPAC-seq mouse lung metastasis CRISPR screen (3 mice, 530,001 segmented "
-            "cells x 2,000 genes); Macrophage and T-cell bystander context transfer from Control to "
-            "50 um CRISPR knockout clone neighborhoods; source: Zhang et al., Cell 2026 "
+            "cells x 2,000 genes, v2b_dens_p25, min_reliability=0.6); 15 Macrophage and T-cell "
+            "bystander context-transfer queries from intratumoral density-matched Control to 50 um "
+            "CRISPR knockout clone neighborhoods; source: Zhang et al., Cell 2026 "
             "(DOI: 10.1016/j.cell.2026.04.049), preprocessed in SCOPE."
         ),
     },
@@ -706,8 +710,54 @@ def _identify_spacseq_clones(
     return in_clone, target_gene.astype(str), n_targeting_clones
 
 
+SPACSEQ_MC38_MARKERS: list[str] = [
+    "Rhox5", "Krt8", "Krt18", "Vim", "S100a6", "S100a10",
+    "Lgals1", "Ptprn", "Top2a", "Mki67", "Lmna", "Tubb5",
+]
+SPACSEQ_LUNG_MARKERS: list[str] = [
+    # Alveolar AT2 / AT1
+    "Sftpc", "Sftpa1", "Sftpb", "Sftpd", "Cbr2", "Slc34a2", "Ager", "Hopx", "Rtkn2", "Cav1",
+    # Airway club / ciliated
+    "Scgb1a1", "Scgb3a2", "Cyp2f2", "Wfdc2", "Aldh1a1", "Sec14l3", "Foxj1",
+    # Pulmonary endothelial
+    "Pecam1", "Cdh5", "Cldn5", "Ptprb", "Calcrl", "Epas1", "Thbd", "Egfl7", "Ace",
+    # Normal lung fibroblast / mural stroma
+    "Col1a2", "Dcn", "Inmt", "Fhl1", "Gsn", "Tagln", "Myh11", "Acta2",
+]
+
+
+def _fit_sign_constrained_logreg(
+    X: np.ndarray,
+    y: np.ndarray,
+    n_pos_feats: int,
+    *,
+    l2: float = 1.0,
+) -> tuple[np.ndarray, float]:
+    """Fit balanced L2-regularized logistic regression with w[:n_pos_feats] >= 0 and w[n_pos_feats:] <= 0."""
+    n, p = X.shape
+    sw = np.where(y == 1, 0.5 * n / max(float((y == 1).sum()), 1.0), 0.5 * n / max(float((y == 0).sum()), 1.0))
+
+    def obj(theta: np.ndarray) -> tuple[float, np.ndarray]:
+        w = theta[:p]
+        b = float(theta[p])
+        z = X @ w + b
+        loss_vec = np.maximum(z, 0.0) - z * y + np.log1p(np.exp(-np.abs(z)))
+        loss = float(np.sum(sw * loss_vec)) + 0.5 * l2 * float(np.sum(w * w))
+        prob = np.where(z >= 0.0, 1.0 / (1.0 + np.exp(-z)), np.exp(z) / (1.0 + np.exp(z)))
+        diff = sw * (prob - y)
+        grad_w = X.T @ diff + l2 * w
+        grad_b = float(np.sum(diff))
+        return loss, np.append(grad_w, grad_b)
+
+    bounds = [(0.0, None)] * n_pos_feats + [(None, 0.0)] * (p - n_pos_feats) + [(None, None)]
+    res = minimize(obj, np.zeros(p + 1, dtype=np.float64), jac=True, method="L-BFGS-B", bounds=bounds)
+    if not res.success:
+        raise RuntimeError(f"Sign-constrained logistic regression failed: {res.message}")
+    return res.x[:p], float(res.x[p])
+
+
 def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, str]:
-    """Build `spac_seq.anndata.zarr` using SCOPE's CRC 2k-gene rule and 50 um CRISPR clone neighborhoods."""
+    """Build `spac_seq.anndata.zarr` (`v2b_dens_p25`: MC38_Tumor/Lung split + P25 tumor-density-matched NTCs)."""
     study_id = "spac_seq"
     spec = STUDY_SPECS[study_id]
     exp_id = spec["experiment_id"]
@@ -720,9 +770,10 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
     split_tile_um = 75.0
     min_tiles_per_half = 2
     min_cells_per_half = 50
-    min_reliability = 0.5
+    min_reliability = 0.6
     min_eligible_anchors = 10
     n_top_genes = 2_000
+    panel_genes = SPACSEQ_MC38_MARKERS + SPACSEQ_LUNG_MARKERS
 
     print(f"[{study_id}] Hashing immutable inputs ...", flush=True)
     h5_sha256 = sha256_file(h5ad_path)
@@ -733,6 +784,9 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
         obs_raw = read_elem(handle["obs"])
         var_raw = read_elem(handle["var"])
         xy_all = np.asarray(handle["obsm/spatial_um"][:], dtype=np.float64)[:, :2]
+        raw_gene_names = extract_feature_names(var_raw)
+        g2i_raw = {str(g): i for i, g in enumerate(raw_gene_names)}
+        panel_idx = np.array([g2i_raw[g] for g in panel_genes], dtype=np.int64)
 
         if not obs_raw.index.astype(str).equals(ct_df.index.astype(str)):
             ct_df = ct_df.reindex(obs_raw.index)
@@ -750,6 +804,8 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
         sections = sorted(set(sec_ids_all))
 
         det_scores: dict[str, np.ndarray] = {}
+        blocks_full: dict[str, sp.csr_matrix] = {}
+        rows_by_sec: dict[str, np.ndarray] = {}
         for sec in sections:
             m = keep_pre & (sec_ids_all == sec)
             rows = np.flatnonzero(m)
@@ -757,30 +813,35 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
                 sparse_dataset(handle["layers/counts"])[int(rows[0]) : int(rows[-1]) + 1]
             )[m[int(rows[0]) : int(rows[-1]) + 1]]
             det_scores[sec] = _section_max_cell_type_detection(x_sec, ct_str_all[m], min_cells=100)
+            blocks_full[sec] = x_sec
+            rows_by_sec[sec] = rows
 
         mean_det = np.vstack([det_scores[s] for s in sections]).mean(axis=0)
         gene_order = np.lexsort((np.arange(len(var_raw)), -mean_det))
         modeled = np.zeros(len(var_raw), dtype=bool)
         modeled[gene_order[:n_top_genes]] = True
 
-        blocks, order_parts = [], []
+        blocks, order_parts, tot_raw_parts, panel_parts = [], [], [], []
         for sec in sections:
-            m = keep_pre & (sec_ids_all == sec)
-            rows = np.flatnonzero(m)
-            x_sec = sp.csr_matrix(
-                sparse_dataset(handle["layers/counts"])[int(rows[0]) : int(rows[-1]) + 1]
-            )[m[int(rows[0]) : int(rows[-1]) + 1]][:, modeled].astype(np.int32)
-            blocks.append(x_sec)
-            order_parts.append(rows)
+            x_sec = blocks_full.pop(sec)
+            tot_raw_parts.append(np.asarray(x_sec.sum(axis=1)).ravel().astype(np.float64))
+            panel_parts.append(x_sec[:, panel_idx].toarray().astype(np.float32))
+            blocks.append(x_sec[:, modeled].astype(np.int32))
+            order_parts.append(rows_by_sec[sec])
 
     counts = sp.vstack(blocks, format="csr")
     order = np.concatenate(order_parts)
+    tot_raw_kept = np.concatenate(tot_raw_parts)
+    panel_kept = np.vstack(panel_parts)
+
     totals = np.asarray(counts.sum(axis=1)).ravel().astype(np.int64)
     sufficient = totals >= 10
     counts = counts[sufficient].tocsr()
     counts.sort_indices()
     order = order[sufficient]
     totals = totals[sufficient]
+    tot_raw_kept = tot_raw_kept[sufficient]
+    panel_kept = panel_kept[sufficient]
 
     median_total = float(np.median(totals))
     normalized = normalize_counts(counts, median_total)
@@ -790,12 +851,72 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
     var_sub = var_raw.iloc[np.flatnonzero(modeled)].copy()
     xy = xy_all[order]
     sec_names = sec_ids_all[order]
-    ct = ct_str_all[order]
+    ct_orig = ct_str_all[order]
     in_clone = in_clone_all[order]
     tgene = tgene_all[order]
+    in_targeting_clone = in_clone & (~np.isin(tgene, ["", "NTC"]))
     pstat = obs_sub["perturbation_status"].astype(str).to_numpy()
 
-    # Assign 50 um exclusive CRISPR contexts from Non-immune DBSCAN targeting clones and Non-immune NTCs
+    # Stage 1 (`v2b_dens_p25`): Deterministic partition of coarse Non-immune cells into
+    # MC38_Tumor vs. Lung_Parenchyma_Stroma (direct guide positivity + 46-marker sign-constrained LogReg)
+    print(f"[{study_id}] Partitioning Non-immune cells into MC38_Tumor vs. Lung_Parenchyma_Stroma ...", flush=True)
+    scale_cp10k = np.divide(10_000.0, tot_raw_kept, out=np.zeros_like(tot_raw_kept), where=tot_raw_kept > 0)
+    X_panel = np.log1p(panel_kept.astype(np.float64) * scale_cp10k[:, None])
+    non_imm = ct_orig == "Non-immune cell"
+    is_guided_mc38 = np.isin(pstat, ["Perturbed", "Control", "Ambiguous"])
+    dist_guided = np.full(len(order), np.inf, dtype=np.float64)
+    for sec in sections:
+        ms = sec_names == sec
+        dist_guided[ms] = cKDTree(xy[ms & is_guided_mc38]).query(xy[ms], k=1, workers=-1)[0]
+
+    pos_anchor = non_imm & in_targeting_clone
+    neg_anchor = non_imm & (~is_guided_mc38) & (dist_guided > 100.0)
+    anchor_m = pos_anchor | neg_anchor
+    w_panel, b_panel = _fit_sign_constrained_logreg(
+        X_panel[anchor_m],
+        pos_anchor[anchor_m].astype(np.float64),
+        len(SPACSEQ_MC38_MARKERS),
+        l2=1.0,
+    )
+    prob_mc38 = 1.0 / (1.0 + np.exp(-np.clip(X_panel @ w_panel + b_panel, -40.0, 40.0)))
+    is_mc38 = non_imm & (is_guided_mc38 | (prob_mc38 >= 0.5))
+    ct = ct_orig.copy()
+    ct[is_mc38] = "MC38_Tumor"
+    ct[non_imm & (~is_mc38)] = "Lung_Parenchyma_Stroma"
+
+    n_mc38 = int((ct == "MC38_Tumor").sum())
+    n_lung = int((ct == "Lung_Parenchyma_Stroma").sum())
+    print(f"[{study_id}] Split Non-immune ({int(non_imm.sum()):,}) -> MC38_Tumor={n_mc38:,}, Lung_Parenchyma_Stroma={n_lung:,}", flush=True)
+    if (n_mc38, n_lung) != (210_246, 214_057):
+        raise ValueError(f"Expected (210246, 214057) MC38/Lung split counts, got ({n_mc38}, {n_lung})")
+
+    # Compute local 50 um MC38_Tumor neighbor fraction to gate intratumoral Control (NTC) seeds at KO P25
+    mc38_mask = ct == "MC38_Tumor"
+    local_mc38_frac = np.zeros(len(order), dtype=np.float64)
+    for sec in sections:
+        ms = sec_names == sec
+        idx_s = np.flatnonzero(ms)
+        pts_s = xy[ms]
+        mc_s = mc38_mask[ms].astype(np.int32)
+        tree = cKDTree(pts_s)
+        coo = tree.sparse_distance_matrix(tree, max_distance=context_radius_um, output_type="coo_matrix")
+        keep_nb = coo.row != coo.col
+        adj = sp.csr_matrix(
+            (np.ones(int(keep_nb.sum()), dtype=np.float32), (coo.row[keep_nb], coo.col[keep_nb])),
+            shape=(len(idx_s), len(idx_s)),
+        )
+        deg = np.asarray(adj.sum(axis=1)).ravel()
+        mc_nbrs = np.asarray(adj @ mc_s).ravel()
+        local_mc38_frac[idx_s] = np.divide(mc_nbrs, deg, out=np.zeros_like(deg, dtype=np.float64), where=deg > 0)
+
+    p25_ko = float(np.quantile(local_mc38_frac[in_targeting_clone & mc38_mask], 0.25))
+    ctrl_seed_mask = (pstat == "Control") & mc38_mask & (local_mc38_frac >= p25_ko)
+    n_ctrl_seeds = int(ctrl_seed_mask.sum())
+    print(f"[{study_id}] Tumor-density-matched Control (NTC) seeds (>= KO P25={p25_ko:.4f}): {n_ctrl_seeds:,}", flush=True)
+    if n_ctrl_seeds != 593:
+        raise ValueError(f"Expected 593 P25-matched Control NTC seeds, got {n_ctrl_seeds}")
+
+    # Assign 50 um exclusive CRISPR contexts from MC38_Tumor DBSCAN targeting clones and P25-matched NTCs
     context = np.full(len(order), "background", dtype=object)
     for sec in sections:
         ms = sec_names == sec
@@ -803,12 +924,12 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
         xy_s = xy[ms]
         active_masks = []
         active_labels = []
-        ctrl_pts = xy[ms & (pstat == "Control") & (ct == "Non-immune cell")]
+        ctrl_pts = xy[ms & ctrl_seed_mask]
         if len(ctrl_pts):
             active_masks.append(cKDTree(ctrl_pts).query(xy_s, k=1, workers=-1)[0] <= context_radius_um)
             active_labels.append("Control")
-        for g in sorted(set(tgene[ms & in_clone]) - {"", "NTC"}):
-            pts = xy[ms & in_clone & (tgene == g) & (ct == "Non-immune cell")]
+        for g in sorted(set(tgene[ms & in_targeting_clone]) - {"", "NTC"}):
+            pts = xy[ms & in_targeting_clone & (tgene == g) & mc38_mask]
             if len(pts):
                 active_masks.append(cKDTree(pts).query(xy_s, k=1, workers=-1)[0] <= context_radius_um)
                 active_labels.append(g)
@@ -962,6 +1083,8 @@ def build_spac_seq_zarr(results_root: Path, staging_dir: Path) -> tuple[Path, st
         "study_id": study_id,
         "source_harmonized_sha256": h5_sha256,
         "cell_type_transfer_sha256": ct_sha256,
+        "stage1_variant": "v2b_dens_p25",
+        "ntc_mc38_density_p25": p25_ko,
         "context_radius_um": context_radius_um,
         "split_tile_um": split_tile_um,
         "min_tiles_per_half": min_tiles_per_half,

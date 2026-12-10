@@ -32,12 +32,14 @@
       "n_queries": 4
     },
     "spac_seq": {
-      "uid": "OMolcBz70V1z2Yly0000",
-      "run_uid": "a0ttmCl2dCChuHIc",
+      "uid": "OMolcBz70V1z2Yly0002",
+      "run_uid": "eqM7UlYWMdJD00dm",
       "key": "hackathon/spatial_perturbation/spac_seq.anndata.zarr",
-      "lamin_uri": "lamin://openproblems-bio/openproblems-staging/artifact/OMolcBz70V1z2Yly0000",
+      "lamin_uri": "lamin://openproblems-bio/openproblems-staging/artifact/OMolcBz70V1z2Yly0002",
       "shape": [530001, 2000],
-      "n_queries": 24
+      "n_queries": 15,
+      "min_reliability": 0.6,
+      "stage1_variant": "v2b_dens_p25"
     }
   }
 }

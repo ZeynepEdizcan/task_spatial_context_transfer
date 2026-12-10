@@ -269,7 +269,7 @@ run_study_pipeline "stage3a_ovarian_cancer_xenium" "ovarian_cancer_xenium" "KRRi
 run_study_pipeline "stage3b_colorectal_cancer_atlas" "colorectal_cancer_atlas" "4KawUGShluIXdEDl0000" "FIRST"
 
 # Stage 3C: Representative query on spac_seq CRISPR bystander PoC (530k x 2,000)
-run_study_pipeline "stage3c_spac_seq" "spac_seq" "OMolcBz70V1z2Yly0000" "FIRST"
+run_study_pipeline "stage3c_spac_seq" "spac_seq" "OMolcBz70V1z2Yly0002" "FIRST"
 
 log "=== ALL OVERNIGHT STAGES FINISHED ==="
 sync_summary
