@@ -13,7 +13,3 @@ trace-*
 .ipynb_checkpoints
 /temp
 /.vscode
-*.zip
-*.h5ad
-data_candidates/carotid_atherosclerosis/region_coordinates
-experiments/wp1_calibration
