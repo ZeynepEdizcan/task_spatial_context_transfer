@@ -64,7 +64,7 @@ N_STATES=$(find resources/datasets -name "state.yaml" | wc -l | tr -d ' ')
 echo "Generated ${N_STATES} query datasets under resources/datasets/ (expected: 46)."
 [ "$N_STATES" -eq 46 ]
 
-echo "=== [3/3] Running run_benchmark across all 46 queries x 10 methods x 3 metrics ==="
+echo "=== [3/3] Running run_benchmark across all 46 queries x 12 methods x 3 metrics ==="
 RUN_ID="$RUN_ID" ./scripts/run_benchmark/run_full_local.sh "$@"
 
 echo "=== Generating summary report ==="

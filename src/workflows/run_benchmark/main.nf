@@ -15,6 +15,8 @@ methods = [
   ct_mean_shift,
   ridge_expression,
   ridge_composition,
+  tabicl_expression,
+  tabicl_composition,
   cellina,
   steamboat,
   spatialprop,

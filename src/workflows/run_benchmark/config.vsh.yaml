@@ -148,6 +148,8 @@ dependencies:
   - name: methods/ct_mean_shift
   - name: methods/ridge_expression
   - name: methods/ridge_composition
+  - name: methods/tabicl_expression
+  - name: methods/tabicl_composition
   - name: methods/cellina
   - name: methods/steamboat
   - name: methods/spatialprop

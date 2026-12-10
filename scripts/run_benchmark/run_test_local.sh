@@ -26,7 +26,7 @@ EXTRA_ARGS=()
 if command -v nvidia-smi >/dev/null 2>&1 && [ "$(uname -s)" = "Linux" ]; then
   CONFIG_FILE="scripts/run_benchmark/docker_gpu.config"
 else
-  EXTRA_ARGS+=(--methods_exclude "cellina;steamboat;spatialprop;discell")
+  EXTRA_ARGS+=(--methods_exclude "cellina;steamboat;spatialprop;discell;tabicl_expression;tabicl_composition")
 fi
 
 nextflow run . \

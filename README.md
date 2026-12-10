@@ -29,6 +29,7 @@ All datasets are stored as sharded AnnData Zarr v3 stores (`ANNDATA_AUTO_SHARD_Z
   > **TODO (`lower-bound-control`)**: Decide with the OpenProblems team whether `no_change` (with `pearson_delta = 0.0` when $\Delta_{\mathrm{pred}} = 0$) should remain in `control_methods/` or move to `methods/` alongside a weaker permuted-cell floor so overshooting methods (e.g., `mean_shift`, `spatialprop`) remain inside `[0, 1]` scaled score bounds.
 - **Methods (`src/methods/`)**:
   - CPU baselines: `mean_shift`, `ct_mean_shift`, `ridge_expression`, `ridge_composition`
+  - GPU tabular foundation baselines: `tabicl_expression`, `tabicl_composition` (`TabICLv2` 50-PC context-shift regressors with baked-in BSD-3-Clause v2 checkpoint)
   - GPU spatial models: `cellina` (`sampled@source` NB count draw), `steamboat` (`shift` readout), `spatialprop` (`direct` 2-hop GIN readout), `discell` (`shift` readout on clipped-Voronoi niche response + spillover)
 - **Metrics (`src/metrics/`)**:
   - `energy_distance`: Székely–Rizzo energy distance in frozen 50-component PCA of $\phi$ (`maximize: false`)
@@ -71,7 +72,7 @@ On **native Linux Docker + NVIDIA GPU hosts** (e.g. a single-H100 80 GB VM with 
 ./scripts/project/test_all_components.sh
 ./scripts/run_benchmark/run_test_local.sh
 
-# Fetch all 3 full LaminDB Common Datasets anonymously, generate 22 queries, and run full 22 x 10 benchmark
+# Fetch all 4 full LaminDB Common Datasets anonymously, generate 46 queries, and run full 46 x 12 benchmark
 ./scripts/run_benchmark/run_full_h100.sh
 ```
 

@@ -6,6 +6,6 @@
 * Added API specifications (`file_common_dataset`, `file_train`, `file_test`, `file_solution`, `file_prediction`, `file_score`, `comp_data_processor`, `comp_control_method`, `comp_method`, `comp_metric`).
 * Added `data_processors/process_dataset` and `workflows/process_datasets` fanning out study-level spatial atlases across the 22 unflagged in-subject real queries under the `refill` holdout rule (`N_DRAWS = 3`).
 * Added `control_methods/{technical_duplicate,no_change}` (with explicit `TODO(lower-bound-control)` on `no_change`).
-* Added CPU baselines `methods/{mean_shift,ct_mean_shift,ridge_expression,ridge_composition}` and GPU spatial models `methods/{cellina,steamboat,spatialprop,discell}`.
+* Added CPU baselines `methods/{mean_shift,ct_mean_shift,ridge_expression,ridge_composition}`, GPU tabular foundation baselines `methods/{tabicl_expression,tabicl_composition}`, and GPU spatial models `methods/{cellina,steamboat,spatialprop,discell}`.
 * Added `metrics/{energy_distance,rmse,pearson_delta}` and `workflows/run_benchmark`.
 * Added LaminDB conversion/upload script (`scripts/create_resources/prepare_and_upload_lamin.py`) and local end-to-end verification runner (`scripts/run_poc_local.py`).

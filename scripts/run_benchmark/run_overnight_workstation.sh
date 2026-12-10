@@ -122,10 +122,10 @@ PY
 # STAGE 1: Build all containers (incl. GPU), run `viash ns test`, and E2E test dataset
 # ==============================================================================
 T0=$(date +%s)
-log "=== Stage 1A: Building all 30 Viash configs + 14 container images (incl. GPU models) ==="
+log "=== Stage 1A: Building all 34 Viash configs + 16 container images (incl. GPU models) ==="
 if viash ns build --parallel --setup cachedbuild > "$LOCAL_ROOT/logs/stage1_build.log" 2>&1; then
   cp -f "$LOCAL_ROOT/logs/stage1_build.log" "$SDS_OUT/stage1_build.log"
-  log "Stage 1A SUCCEEDED (all 30 configs & container images built)."
+  log "Stage 1A SUCCEEDED (all 34 configs & container images built)."
   record_stage "stage1a_viash_build" "SUCCEEDED" "$(( $(date +%s) - T0 ))"
 else
   cp -f "$LOCAL_ROOT/logs/stage1_build.log" "$SDS_OUT/stage1_build.log"
@@ -135,7 +135,7 @@ else
 fi
 
 T0=$(date +%s)
-log "=== Stage 1B: Fetch test resources & run full viash ns test (all 14 components) ==="
+log "=== Stage 1B: Fetch test resources & run full viash ns test (all 16 components) ==="
 fetch_lamin_dataset "JXXl6AKBD6hBfyaS0000" "$LOCAL_REPO/resources_test/common/whole_brain_atlas_test/dataset.anndata.zarr" | tee -a "$MAIN_LOG" "$SDS_OUT/overnight.log"
 mkdir -p "$LOCAL_REPO/resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex"
 "$LOCAL_REPO/target/executable/data_processors/process_dataset/process_dataset" \
@@ -228,7 +228,7 @@ output_state: "state.yaml"
 publish_dir: "${pub_dir}"
 EOF
 
-  log "[${stage_name}] Running run_benchmark (all 10 methods incl. GPU ${OP_GPU_DEVICE} x 3 metrics)..."
+  log "[${stage_name}] Running run_benchmark (all 12 methods incl. GPU ${OP_GPU_DEVICE} x 3 metrics)..."
   if nextflow run . \
     -main-script target/nextflow/workflows/run_benchmark/main.nf \
     -profile podman \
@@ -259,7 +259,7 @@ EOF
 # Stage 1C: End-to-end Podman + GPU benchmark on whole_brain_atlas_test (both test queries)
 run_study_pipeline "stage1c_brain_test" "whole_brain_atlas_test" "JXXl6AKBD6hBfyaS0000" ""
 
-# Stage 2: Full real whole_brain_atlas benchmark (all 10 unflagged queries x 10 methods x 3 metrics)
+# Stage 2: Full real whole_brain_atlas benchmark (all 10 unflagged queries x 12 methods x 3 metrics)
 run_study_pipeline "stage2_whole_brain_atlas" "whole_brain_atlas" "wbmorNzHvsq3yUDQ0000" ""
 
 # Stage 3A: Representative query on ovarian_cancer_xenium (363k x 5,101)
