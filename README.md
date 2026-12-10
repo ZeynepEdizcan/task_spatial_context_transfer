@@ -52,7 +52,8 @@ uv run scripts/run_poc_local.py
 On **Apple Silicon Macs** (OrbStack / Docker Desktop), export `DOCKER_DEFAULT_PLATFORM=linux/amd64` when running `viash` directly (the helper scripts under `scripts/run_benchmark/` set this automatically):
 
 ```bash
-# Build all Viash executables and Nextflow modules
+# Download LaminDB test resources and build Viash executables / Nextflow modules
+./scripts/sync_resources.sh
 viash ns build --parallel
 
 # Build Docker images and run component unit tests

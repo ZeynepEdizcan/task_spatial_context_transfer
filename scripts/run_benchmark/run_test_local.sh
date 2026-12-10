@@ -5,8 +5,8 @@ cd "$REPO_ROOT"
 
 set -e
 
-# Viash 0.9.7 generates Nextflow v1 config syntax; Nextflow >=26 defaults to v2 unless set.
-export NXF_SYNTAX_PARSER=v1
+# TODO: remove once viash generates configs the strict parser accepts, see viash-io/viash#806
+export NXF_SYNTAX_PARSER="${NXF_SYNTAX_PARSER:-v1}"
 
 # OpenProblems base images are published for linux/amd64; OrbStack on Apple Silicon
 # translates them transparently when DOCKER_DEFAULT_PLATFORM=linux/amd64 is set.

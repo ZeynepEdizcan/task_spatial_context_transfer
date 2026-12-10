@@ -18,14 +18,15 @@ if [ ! -d "$OUTPUT_DIR" ]; then
   mkdir -p "$OUTPUT_DIR"
 fi
 
-export NXF_VER=24.04.3
+# TODO: remove once viash generates configs the strict parser accepts, see viash-io/viash#806
+export NXF_SYNTAX_PARSER="${NXF_SYNTAX_PARSER:-v1}"
 
 nextflow run . \
   -main-script target/nextflow/workflows/process_datasets/main.nf \
   -profile docker \
   -c common/nextflow_helpers/labels_ci.config \
-  --id cxg_mouse_pancreas_atlas \
-  --input "$DATASETS_DIR/cxg_mouse_pancreas_atlas/dataset.anndata.zarr" \
+  --id whole_brain_atlas_test \
+  --input "$DATASETS_DIR/whole_brain_atlas_test/dataset.anndata.zarr" \
   --output_train '$id/train.anndata.zarr' \
   --output_test '$id/test.anndata.zarr' \
   --output_solution '$id/solution.anndata.zarr' \
