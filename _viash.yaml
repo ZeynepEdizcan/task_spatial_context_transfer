@@ -1,15 +1,14 @@
 viash_version: 0.9.7
 
-name: task_spatial_context_transfer
+name: task_spatial_perturbation
 organization: openproblems-bio
 version: dev
 
 license: MIT
 keywords: [single-cell, spatial-transcriptomics, context-transfer, niche-response, counterfactual, perturbation, openproblems, benchmark]
 links:
-  # TODO(openproblems-transfer): switch owner from psl-schaefer to openproblems-bio once transferred.
-  issue_tracker: https://github.com/psl-schaefer/task_spatial_context_transfer/issues
-  repository: https://github.com/psl-schaefer/task_spatial_context_transfer
+  issue_tracker: https://github.com/openproblems-bio/task_spatial_perturbation/issues
+  repository: https://github.com/openproblems-bio/task_spatial_perturbation
   docker_registry: ghcr.io
 
 label: Spatial Context Transfer
@@ -49,9 +48,9 @@ info:
   test_resources:
     - path: lamin://openproblems-bio/openproblems-staging/artifact/JXXl6AKBD6hBfyaS0000
       dest: resources_test/common/whole_brain_atlas_test/dataset.anndata.zarr
-    - path: lamin://openproblems-bio/openproblems-staging/collection/mTe69xKPaaP6yw580000
-      dest: resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex
-      strip_prefix: resources_test/task_spatial_context_transfer/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex/
+    - path: lamin://openproblems-bio/openproblems-staging/collection/fafmBVwVizYBcjlA0000
+      dest: resources_test/task_spatial_perturbation/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex
+      strip_prefix: resources_test/task_spatial_perturbation/whole_brain_atlas_test__astrocyte__Thalamus__Isocortex/
 
 authors:
   - name: Philipp Sven Lars Schäfer
