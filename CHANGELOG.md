@@ -3,6 +3,7 @@
 ## NEW FUNCTIONALITY
 
 * Added `scope_spacseq/`: a second SPAC-seq benchmark (lm_01 only). Non-immune senders, Macrophage readout and per-cell `guide` labels, with a Delaunay ≤ 200 µm hold-out. It includes its own `process_dataset`, methods (`cellina`, `steamboat`, `spatialprop`, `mean_shift`, `ct_mean_shift`, `ridge_expression`), controls (`no_change`, `technical_duplicate`), metrics (`rmse`, `energy_distance`, `pearson_delta`), run/scoring scripts and all-genes results averaged over 30 guides.
+* Added `scope_spacseq/make_leaderboard.py` and OpenProblems-style leaderboards (funky heatmaps + tables) in `scope_spacseq/results/scope_lm01/leaderboard/` for all genes (30 guides) and top-100 DEGs (2 guides). Scores are scaled per guide and metric between `no_change` (0) and `technical_duplicate` (1), clipped to [0, 1] and averaged.
 
 
 # task_spatial_perturbation 0.1.0

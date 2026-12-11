@@ -1,0 +1,9 @@
+method,label,type,rank,mean_score,metric:rmse,metric:energy_distance,metric:pearson_delta,dataset:sgArap1,dataset:sgIcam1
+technical_duplicate,Technical Duplicate,positive control,1,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000
+spatialprop,SpatialProp,method,2,0.4847,0.3817,0.1693,0.9029,0.6273,0.3421
+cellina,Cellina,method,3,0.4545,0.3244,0.0435,0.9955,0.5564,0.3525
+ct_mean_shift,Cell-Type Mean Shift,method,4,0.3008,0.4377,0.4007,0.0639,0.3356,0.2660
+steamboat,Steamboat,method,5,0.2635,0.0013,0.0022,0.7869,0.2036,0.3233
+mean_shift,Context Mean Shift,method,6,0.2399,0.0000,0.0000,0.7197,0.1494,0.3304
+ridge_expression,Ridge Expression,method,7,0.2318,0.0514,0.0500,0.5939,0.0800,0.3836
+no_change,No Change,negative control,8,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000

@@ -1,0 +1,17 @@
+guide,method,rmse,energy_distance,pearson_delta
+sgIcam1,technical_duplicate,0.0665885,-0.0143765,0.995561
+sgIcam1,no_change,0.270048,1.03651,
+sgIcam1,cellina,0.256507,1.49348,0.986544
+sgIcam1,ct_mean_shift,0.209657,0.644116,0.127201
+sgIcam1,mean_shift,0.338623,2.51519,0.986838
+sgIcam1,ridge_expression,0.25401,0.931515,0.96765
+sgIcam1,spatialprop,0.243518,1.38823,0.891887
+sgIcam1,steamboat,0.269843,1.0342,0.962376
+sgArap1,technical_duplicate,0.041347,-0.0149078,0.847238
+sgArap1,no_change,0.188572,0.389866,
+sgArap1,cellina,0.102839,0.354653,0.906423
+sgArap1,ct_mean_shift,0.103376,0.21661,-0.179594
+sgArap1,mean_shift,0.251374,0.946328,0.379636
+sgArap1,ridge_expression,0.185032,,0.182911
+sgArap1,spatialprop,0.0953646,0.252774,0.770974
+sgArap1,steamboat,0.188329,0.389011,0.514346
